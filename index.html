@@ -159,7 +159,11 @@ main{padding:14px}
 .list .nm{flex:1;min-width:0}
 .list .nm b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext;text-align:left}
 .list .nm span{display:block;font-size:12px;color:var(--mut)}
-.list .tg{font-size:11px;color:var(--mut);background:var(--bg2);border-radius:8px;padding:2px 7px;white-space:nowrap}
+.list .tg{font-size:12px;color:var(--mut);background:var(--bg2);border-radius:8px;padding:3px 8px;white-space:nowrap;border:1px solid transparent}
+.list .tg.sa{background:rgba(12,107,58,.42);color:#8af0b3}
+.list .tg.jo{background:rgba(170,40,40,.42);color:#ffb3b3}
+.list .tg.xx{background:rgba(124,140,255,.2);color:#cdd3ff}
+.list .tg.city{border-color:currentColor;font-weight:600}
 .list .d{display:none;border-top:1px solid var(--line);padding:10px 12px;font-size:13px;color:var(--mut)}
 .list .c.open .d{display:block}
 .list .ph{display:flex;align-items:center;gap:8px;margin:6px 0;flex-wrap:wrap}
@@ -241,7 +245,7 @@ body.nodata #welcome{display:flex}
     <label class="btn pri">Update contacts — load a newer file<input class="pick" data-st="set-st" type="file"></label>
     <div id="set-st" class="st"></div>
     <button class="btn danger" id="wipe">Remove contacts from this phone</button>
-    <p class="note">Your contacts are stored only on this phone. Nothing is uploaded anywhere. Matrix 1.2</p>
+    <p class="note">Your contacts are stored only on this phone. Nothing is uploaded anywhere. Matrix 1.3</p>
   </div>
 </div>
 <div id="toast"></div>
@@ -259,6 +263,9 @@ const COUNTRY = {SA:'Saudi Arabia',JO:'Jordan',EG:'Egypt',AE:'UAE',MA:'Morocco',
 const FLAG = {EG:'🇪🇬',AE:'🇦🇪',MA:'🇲🇦',US:'🇺🇸',TR:'🇹🇷',IN:'🇮🇳',GB:'🇬🇧',LB:'🇱🇧',KW:'🇰🇼',IL:'🇵🇸',FR:'🇫🇷',PS:'🇵🇸',GE:'🇬🇪',AU:'🇦🇺',NZ:'🇳🇿',SD:'🇸🇩',DE:'🇩🇪',OM:'🇴🇲',RU:'🇷🇺',CN:'🇨🇳',IQ:'🇮🇶',CA:'🇨🇦',QA:'🇶🇦',BH:'🇧🇭',SY:'🇸🇾',PK:'🇵🇰',IT:'🇮🇹',TN:'🇹🇳',DZ:'🇩🇿',YE:'🇾🇪',CZ:'🇨🇿',SE:'🇸🇪',PL:'🇵🇱',CO:'🇨🇴','':'🌐'};
 /* Saudi Arabia and Jordan use text codes instead of flags */
 const CODE = {SA:'KSA', JO:'JO'};
+/* the place tag on each row: flag + country (or city), coloured per country */
+const TFLAG = Object.assign({SA:'🇸🇦', JO:'🇯🇴'}, FLAG);
+const tgc = c => (c.co==='SA' ? ' sa' : c.co==='JO' ? ' jo' : c.co ? ' xx' : '') + (cityOf(c) ? ' city' : '');
 const badge = co => CODE[co] ? '<span class="code '+co.toLowerCase()+'">'+CODE[co]+'</span>' : '<span>'+(FLAG[co]||'🌐')+'</span>';
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const BULK = '2021-05-18';
@@ -294,7 +301,7 @@ function card(c){
   const d=document.createElement('div'); d.className='c';
   const loc = cityOf(c) || (COUNTRY[c.co]||'');
   const av = CODE[c.co] ? '<div class="av '+c.co.toLowerCase()+'" title="'+esc(COUNTRY[c.co])+'">'+CODE[c.co]+'</div>' : '<div class="av" title="'+esc(COUNTRY[c.co]||'')+'">'+(FLAG[c.co]||'🌐')+'</div>';
-  d.innerHTML = '<button class="h">'+av+'<div class="nm"><b>'+(c.imp?'⭐ ':'')+esc(c.n)+'</b><span>'+esc(c.p[0]||'—')+(c.p.length>1?' +'+(c.p.length-1):'')+'</span></div><span class="tg">'+esc(loc)+'</span></button><div class="d"></div>';
+  d.innerHTML = '<button class="h">'+av+'<div class="nm"><b>'+(c.imp?'⭐ ':'')+esc(c.n)+'</b><span>'+esc(c.p[0]||'—')+(c.p.length>1?' +'+(c.p.length-1):'')+'</span></div><span class="tg'+tgc(c)+'">'+(c.co && TFLAG[c.co] ? TFLAG[c.co]+' ' : '')+esc(loc)+'</span></button><div class="d"></div>';
   d.querySelector('.h').onclick = () => { const open=d.classList.toggle('open'); if (open && !d.querySelector('.d').innerHTML) fillDetail(d, c); };
   return d;
 }
