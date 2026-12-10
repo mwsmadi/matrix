@@ -58,6 +58,7 @@ input{font-family:inherit}
     <button data-view="earth"><span>🌍</span>Places</button>
     <button data-view="time"><span>🕰️</span>Timeline</button>
   </nav>
+  <div id="backbar" class="hidden"><button id="back">‹ Back</button><b id="backtitle" class="bidi"></b></div>
 </header>
 
 <style>
@@ -91,7 +92,7 @@ main{padding:14px}
 .flags button b{font-size:12px;font-weight:600}
 .flags button i{font-style:normal;font-size:11px;color:var(--ac2)}
 .code{font-size:15px!important;font-weight:800;letter-spacing:1px;color:#fff;background:linear-gradient(135deg,#2a3a8a,#1a2a5a);border-radius:8px;padding:4px 8px}
-.code.ksa{background:linear-gradient(135deg,#0c6b3a,#084d2a)}
+.code.sa{background:linear-gradient(135deg,#0c6b3a,#084d2a)}
 .code.jo{background:linear-gradient(135deg,#7a1b1b,#1a1a1a)}
 </style>
 <main>
@@ -153,7 +154,7 @@ main{padding:14px}
 .list .c{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;overflow:hidden}
 .list .h{display:flex;align-items:center;gap:10px;padding:10px 12px;width:100%;text-align:left}
 .list .av{flex:0 0 46px;width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#2a3a8a,#1a2a5a);display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;font-weight:800;letter-spacing:1px;color:#fff}
-.list .av.ksa{background:linear-gradient(135deg,#0c6b3a,#084d2a);font-size:13px}
+.list .av.sa{background:linear-gradient(135deg,#0c6b3a,#084d2a);font-size:13px}
 .list .av.jo{background:linear-gradient(135deg,#7a1b1b,#1a1a1a);font-size:15px}
 .list .nm{flex:1;min-width:0}
 .list .nm b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext;text-align:left}
@@ -185,6 +186,12 @@ nav#bar button.on{color:#fff;background:rgba(124,140,255,.28)}
 </style>
 <style>
 .hr{display:flex;align-items:center;gap:10px}
+#backbar{display:flex;align-items:center;gap:12px;margin-top:10px}
+#back{flex:0 0 auto;background:var(--ac);color:#fff;border-radius:12px;padding:10px 18px;font-size:16px;font-weight:700}
+#back:active{transform:scale(.96)}
+#backtitle{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;font-weight:600;color:var(--tx)}
+.view .crumb{display:none}
+body.boot #backbar,body.nodata #backbar{display:none}
 #gear{font-size:20px;width:38px;height:38px;border-radius:11px;background:var(--card);border:1px solid var(--line);color:var(--mut)}
 body.boot main,body.boot #search,body.boot nav#bar,body.boot .hr,body.nodata main,body.nodata #search,body.nodata nav#bar,body.nodata .hr{display:none}
 #welcome{display:none;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:36px 22px}
@@ -215,7 +222,7 @@ body.nodata #welcome{display:flex}
   <h2>MATRIX</h2>
   <div id="w-install" class="hidden">
     <p>First, put Matrix on your Home Screen:</p>
-    <ol><li>Tap the Share button in Safari.</li><li>Choose “Add to Home Screen”, then “Add”.</li><li>Open Matrix from the new icon and load your contacts there.</li></ol>
+    <ol><li>In Safari, tap ≡ (or …) next to the address, then Share.</li><li>Choose “Add to Home Screen”, then “Add”.</li><li>Open Matrix from the new icon and load your contacts there.</li></ol>
     <button id="w-any">Load in this browser anyway</button>
   </div>
   <div id="w-load">
@@ -234,7 +241,7 @@ body.nodata #welcome{display:flex}
     <label class="btn pri">Update contacts — load a newer file<input class="pick" data-st="set-st" type="file"></label>
     <div id="set-st" class="st"></div>
     <button class="btn danger" id="wipe">Remove contacts from this phone</button>
-    <p class="note">Your contacts are stored only on this phone. Nothing is uploaded anywhere. Matrix 1.0</p>
+    <p class="note">Your contacts are stored only on this phone. Nothing is uploaded anywhere. Matrix 1.1</p>
   </div>
 </div>
 <div id="toast"></div>
@@ -325,9 +332,9 @@ function buildMatrixHome(){
   const cc = {}; for (const c of DATA) cc[c.co]=(cc[c.co]||0)+1;
   const ck = Object.keys(cc).sort((a,b)=>cc[b]-cc[a]);
   $('#flagrow').innerHTML = ck.map(k=>'<button data-co="'+esc(k)+'">'+badge(k)+'<b>'+esc(COUNTRY[k]||k)+'</b><i>'+cc[k]+'</i></button>').join('');
-  $('#flagrow').querySelectorAll('button').forEach(b => b.onclick = () => { showView('earth'); openCountry(b.dataset.co); });
+  $('#flagrow').querySelectorAll('button').forEach(b => b.onclick = () => openDrill({t:'co', k:b.dataset.co, from:lastView}, true));
   $('#cats').innerHTML = CATS.map(([k,i]) => '<button class="tile'+(k.startsWith('⭐')?' star':'')+'" data-cat="'+esc(k)+'"><span class="ic">'+i+'</span><span class="nm">'+esc(k)+'</span><span class="ct">'+(counts[k]||0)+'</span></button>').join('');
-  $('#cats').querySelectorAll('.tile').forEach(t => t.onclick = () => openCat(t.dataset.cat));
+  $('#cats').querySelectorAll('.tile').forEach(t => t.onclick = () => openDrill({t:'cat', k:t.dataset.cat, from:'matrix'}, true));
 }
 function openCat(k){
   const arr = DATA.filter(c => catOf(c)===k);
@@ -348,7 +355,7 @@ function buildEarthHome(){
   const counts = {}; for (const c of DATA) counts[c.co] = (counts[c.co]||0)+1;
   const keys = Object.keys(counts).sort((a,b)=>counts[b]-counts[a]);
   $('#countries').innerHTML = keys.map(k => '<button class="tile" data-co="'+esc(k)+'"><span class="ic">'+badge(k)+'</span><span class="nm">'+esc(COUNTRY[k]||k)+'</span><span class="ct">'+counts[k]+'</span></button>').join('');
-  $('#countries').querySelectorAll('.tile').forEach(t => t.onclick = () => openCountry(t.dataset.co));
+  $('#countries').querySelectorAll('.tile').forEach(t => t.onclick = () => openDrill({t:'co', k:t.dataset.co, from:'earth'}, true));
 }
 function openCountry(co){
   const arr = DATA.filter(c => c.co===co);
@@ -377,8 +384,8 @@ function buildTimeHome(){
   }
   h += '<div class="yr"><button class="yh" data-ym="'+BULK+'">Before May 2021 (migrated from a previous device)<span>'+bulk+' contacts</span></button><div class="bar"><i style="width:'+Math.round(100*bulk/max)+'%"></i></div></div>';
   $('#years').innerHTML = h;
-  $('#years').querySelectorAll('.yh').forEach(b => b.onclick = () => { if (b.dataset.ym) openMonth(b.dataset.ym); else b.parentElement.classList.toggle('open'); });
-  $('#years').querySelectorAll('.mo').forEach(b => b.onclick = () => openMonth(b.dataset.ym));
+  $('#years').querySelectorAll('.yh').forEach(b => b.onclick = () => { if (b.dataset.ym) openDrill({t:'ym', k:b.dataset.ym, from:'time'}, true); else b.parentElement.classList.toggle('open'); });
+  $('#years').querySelectorAll('.mo').forEach(b => b.onclick = () => openDrill({t:'ym', k:b.dataset.ym, from:'time'}, true));
 }
 function openMonth(ym){
   const arr = ym===BULK ? DATA.filter(c=>c.d===BULK) : DATA.filter(c=>c.d.startsWith(ym) && c.d!==BULK);
@@ -392,12 +399,12 @@ function openMonth(ym){
 function norm(s){ return (s||'').toLowerCase().replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ً-ْ]/g,''); }
 function doSearch(q){
   q = norm(q.trim()); const qd = q.replace(/[^\d]/g,'');
-  if (!q) { showView(lastView); $('#clear').classList.add('hidden'); return; }
+  if (!q) { showView(lastView); $('#clear').classList.add('hidden'); syncBack(); return; }
   $('#clear').classList.remove('hidden');
   const res = DATA.filter(c => norm(c.n).includes(q) || norm(c.o).includes(q) || norm(c.cp).includes(q) || norm(c.no).includes(q) || norm(c.ci).includes(q) || norm(catOf(c)).includes(q) || (qd.length>=3 && c.p.some(p=>digits(p).includes(qd))) || (c.e||[]).some(e=>norm(e).includes(q)));
   $('#s-title').textContent = 'Search results: '+res.length;
   renderList($('#s-list'), res);
-  document.querySelectorAll('.view').forEach(v=>v.classList.remove('on')); $('#v-search').classList.add('on');
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('on')); $('#v-search').classList.add('on'); syncBack();
 }
 
 /* ---------- Views / routing ---------- */
@@ -407,9 +414,42 @@ function showView(v){
   lastView = v;
   document.querySelectorAll('.view').forEach(x=>x.classList.remove('on')); $('#v-'+v).classList.add('on');
   document.querySelectorAll('#bar button').forEach(b=>b.classList.toggle('on', b.dataset.view===v));
-  if (location.hash !== '#'+v) { try { history.replaceState(null,'','#'+v); } catch(e) {} }
+  if (location.hash !== '#'+v) { try {  } catch(e) {} }
 }
-document.querySelectorAll('#bar button').forEach(b => b.onclick = () => { $('#q').value=''; $('#clear').classList.add('hidden'); showView(b.dataset.view); window.scrollTo({top:0}); });
+document.querySelectorAll('#bar button').forEach(b => b.onclick = () => goHome(b.dataset.view));
+/* ---------- Back: one button that is always visible, plus the phone's own back gesture ---------- */
+let cur = null; /* the open list: {t:'cat'|'co'|'ym', k:key, from:view} */
+const PFX = {matrix:'m', earth:'e', time:'t'};
+function syncBack(){
+  const searching = $('#v-search').classList.contains('on'), on = searching || !!cur;
+  $('#backbar').classList.toggle('hidden', !on); $('#bar').classList.toggle('hidden', on);
+  $('#backtitle').textContent = searching ? $('#s-title').textContent : cur ? $('#'+PFX[lastView]+'-title').textContent : '';
+}
+function closeDrills(){ ['m','e','t'].forEach(p => { $('#'+p+'-drill').classList.add('hidden'); $('#'+p+'-home').classList.remove('hidden'); }); }
+function landOn(v){ cur = null; closeDrills(); showView(v); syncBack(); window.scrollTo({top:0}); }
+function goHome(v){
+  $('#q').value = ''; $('#clear').classList.add('hidden');
+  if (cur && history.state && history.state.d) { try { history.replaceState(null, ''); } catch(e) {} }
+  landOn(v);
+}
+function openDrill(d, push){
+  if (push) { try { history.pushState({d}, ''); } catch(e) {} }
+  cur = d; closeDrills();
+  if (d.t === 'cat') { showView('matrix'); openCat(d.k); } else if (d.t === 'co') { showView('earth'); openCountry(d.k); } else { showView('time'); openMonth(d.k); }
+  syncBack();
+}
+function goBack(){
+  if ($('#v-search').classList.contains('on')) { $('#q').value = ''; doSearch(''); return; }
+  if (!cur) return;
+  if (history.state && history.state.d) history.back(); else landOn(cur.from);
+}
+window.addEventListener('popstate', e => {
+  const d = e.state && e.state.d, from = cur ? cur.from : lastView;
+  $('#q').value = ''; $('#clear').classList.add('hidden');
+  if (d) openDrill(d, false); else landOn(from);
+});
+$('#back').onclick = goBack;
+$('#top h1').onclick = () => goHome('matrix');
 document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { const v=b.dataset.back; const p={matrix:'m',earth:'e',time:'t'}[v]; $('#'+p+'-drill').classList.add('hidden'); $('#'+p+'-home').classList.remove('hidden'); window.scrollTo({top:0}); });
 $('#q').addEventListener('input', e => doSearch(e.target.value));
 $('#clear').onclick = () => { $('#q').value=''; doSearch(''); };
@@ -442,10 +482,10 @@ function show(rec){
   ['m','e','t'].forEach(p => { $('#'+p+'-drill').classList.add('hidden'); $('#'+p+'-home').classList.remove('hidden'); });
   $('#q').value = ''; $('#clear').classList.add('hidden');
   buildMatrixHome(); buildEarthHome(); buildTimeHome();
-  showView(location.hash.slice(1) || 'matrix');
+  cur = null; try { history.replaceState(null, ''); } catch(e) {} showView('matrix'); syncBack();
   fillSettings();
 }
-function empty(){ DATA = []; META = {}; document.body.classList.remove('boot'); document.body.classList.add('nodata'); }
+function empty(){ DATA = []; META = {}; cur = null; document.body.classList.remove('boot'); document.body.classList.add('nodata'); }
 function importFile(file, st){
   if (!file) return;
   st.textContent = 'Reading…'; st.className = 'st';
@@ -467,6 +507,8 @@ $('#w-any').onclick = () => { $('#w-load').classList.remove('hidden'); $('#w-any
 
 /* ---------- Offline: the service worker keeps the app's own files on the phone ---------- */
 if ('serviceWorker' in navigator) {
+  const hadSW = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW) location.reload(); });
   navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready)
     .then(() => { $('#set-off').textContent = 'Ready ✓'; })
     .catch(err => { $('#set-off').textContent = 'Not ready ('+((err && err.message) || err)+')'; });
