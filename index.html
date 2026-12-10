@@ -270,7 +270,7 @@ body.nodata #welcome{display:flex}
     <label class="btn">Restore my edits<input id="rs" type="file"></label>
     <div id="bk-st" class="st"></div>
     <button class="btn danger" id="wipe">Remove contacts from this phone</button>
-    <p class="note">Your contacts are stored only on this phone. Nothing is uploaded anywhere. Matrix 1.5</p>
+    <p class="note">Your contacts are stored only on this phone. Nothing is uploaded anywhere. Matrix 1.6</p>
   </div>
 </div>
 <div id="toast"></div>
@@ -285,9 +285,9 @@ const CATS = [
 ];
 const ICON = Object.fromEntries(CATS);
 const COUNTRY = {SA:'Saudi Arabia',JO:'Jordan',EG:'Egypt',AE:'UAE',MA:'Morocco',US:'USA',TR:'Turkey',IN:'India',GB:'UK',LB:'Lebanon',KW:'Kuwait',IL:'Palestine (48)',FR:'France',PS:'Palestine',GE:'Georgia',AU:'Australia',NZ:'New Zealand',SD:'Sudan',DE:'Germany',OM:'Oman',RU:'Russia',CN:'China',IQ:'Iraq',CA:'Canada',QA:'Qatar',BH:'Bahrain',SY:'Syria',PK:'Pakistan',IT:'Italy',TN:'Tunisia',DZ:'Algeria',YE:'Yemen',CZ:'Czechia',SE:'Sweden',PL:'Poland',CO:'Colombia',SG:'Singapore','':'Unknown'};
-const FLAG = {EG:'🇪🇬',AE:'🇦🇪',MA:'🇲🇦',US:'🇺🇸',TR:'🇹🇷',IN:'🇮🇳',GB:'🇬🇧',LB:'🇱🇧',KW:'🇰🇼',IL:'🇵🇸',FR:'🇫🇷',PS:'🇵🇸',GE:'🇬🇪',AU:'🇦🇺',NZ:'🇳🇿',SD:'🇸🇩',DE:'🇩🇪',OM:'🇴🇲',RU:'🇷🇺',CN:'🇨🇳',IQ:'🇮🇶',CA:'🇨🇦',QA:'🇶🇦',BH:'🇧🇭',SY:'🇸🇾',PK:'🇵🇰',IT:'🇮🇹',TN:'🇹🇳',DZ:'🇩🇿',YE:'🇾🇪',CZ:'🇨🇿',SE:'🇸🇪',PL:'🇵🇱',CO:'🇨🇴',SG:'🇸🇬','':'🌐'};
-/* Saudi Arabia and Jordan use text codes instead of flags */
-const CODE = {SA:'KSA', JO:'JO'};
+const FLAG = {SA:'🇸🇦',JO:'🇯🇴',EG:'🇪🇬',AE:'🇦🇪',MA:'🇲🇦',US:'🇺🇸',TR:'🇹🇷',IN:'🇮🇳',GB:'🇬🇧',LB:'🇱🇧',KW:'🇰🇼',IL:'🇵🇸',FR:'🇫🇷',PS:'🇵🇸',GE:'🇬🇪',AU:'🇦🇺',NZ:'🇳🇿',SD:'🇸🇩',DE:'🇩🇪',OM:'🇴🇲',RU:'🇷🇺',CN:'🇨🇳',IQ:'🇮🇶',CA:'🇨🇦',QA:'🇶🇦',BH:'🇧🇭',SY:'🇸🇾',PK:'🇵🇰',IT:'🇮🇹',TN:'🇹🇳',DZ:'🇩🇿',YE:'🇾🇪',CZ:'🇨🇿',SE:'🇸🇪',PL:'🇵🇱',CO:'🇨🇴',SG:'🇸🇬','':'🌐'};
+/* Saudi Arabia and Jordan used text codes at first; since 1.6 they show flags like every other country */
+const CODE = {};
 /* the place tag on each row: flag + country (or city), coloured per country */
 const TFLAG = Object.assign({SA:'🇸🇦', JO:'🇯🇴'}, FLAG);
 const tgc = c => (c.co==='SA' ? ' sa' : c.co==='JO' ? ' jo' : c.co ? ' xx' : '') + (cityOf(c) ? ' city' : '');
