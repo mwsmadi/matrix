@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Matrix</title>
+<meta name="theme-color" content="#070b1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Matrix">
+<meta name="format-detection" content="telephone=no">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<style>
+/* Plan: dark galaxy theme, mobile-first; views: matrix / places / timeline / search. English UI, mixed-script names. */
+:root{--bg:#070b1a;--bg2:#0d1430;--card:#121a3a;--card2:#182250;--line:#24306a;--tx:#eef1ff;--mut:#9aa6d6;--ac:#7c8cff;--ac2:#2ee6c5;--wa:#25d366;--gold:#ffd86b;--r:16px}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.5;-webkit-text-size-adjust:100%}
+body{background:radial-gradient(1200px 600px at 80% -10%,#1b2a6b 0%,transparent 60%),radial-gradient(900px 500px at -10% 110%,#0f3b4a 0%,transparent 60%),var(--bg);min-height:100vh;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+a{color:var(--ac2);text-decoration:none}
+button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input{font-family:inherit}
+.hidden{display:none!important}
+.bidi{unicode-bidi:plaintext}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="boot">
+
+<style>
+#top{position:sticky;top:0;z-index:5;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:linear-gradient(180deg,rgba(7,11,26,.98),rgba(7,11,26,.85));backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+#top .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#top h1{margin:0;font-size:20px;letter-spacing:3px;font-weight:700;color:#fff}
+#top h1 small{display:block;letter-spacing:0;font-size:12px;color:var(--mut);font-weight:500}
+#count{font-size:12px;color:var(--mut);text-align:right}
+#count b{display:block;font-size:20px;color:var(--ac2);line-height:1.1}
+#search{margin-top:10px;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+#search input{flex:1;background:none;border:0;outline:0;color:var(--tx);font-size:15px}
+#search input::placeholder{color:var(--mut)}
+#clear{color:var(--mut);font-size:18px;padding:0 4px}
+</style>
+<header id="top">
+  <div class="row">
+    <h1>MATRIX <small>Contacts — by category, place and time</small></h1>
+    <div class="hr"><div id="count"><b id="total">…</b>contacts</div><button id="gear" aria-label="Settings">⚙</button></div>
+  </div>
+  <div id="search">
+    <span>🔎</span>
+    <input id="q" type="search" placeholder="Search by name, number, company or note…" autocomplete="off">
+    <button id="clear" class="hidden" aria-label="Clear">✕</button>
+  </div>
+  <nav id="bar">
+    <button data-view="matrix" class="on"><span>🧩</span>Categories</button>
+    <button data-view="earth"><span>🌍</span>Places</button>
+    <button data-view="time"><span>🕰️</span>Timeline</button>
+  </nav>
+</header>
+
+<style>
+main{padding:14px}
+.view{display:none}.view.on{display:block}
+.crumb{display:flex;align-items:center;gap:8px;margin:2px 0 12px;color:var(--mut);font-size:13px}
+.crumb button{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;color:var(--tx);font-size:13px}
+.crumb b{color:var(--tx)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:720px){.grid{grid-template-columns:repeat(4,1fr)}}
+.tile{position:relative;background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--r);padding:14px 12px;text-align:left;transition:transform .12s}
+.tile:active{transform:scale(.97)}
+.tile .ic{font-size:26px;line-height:1}
+.tile .nm{display:block;margin-top:8px;font-weight:600;font-size:14px}
+.tile .ct{position:absolute;top:10px;right:12px;background:rgba(124,140,255,.18);color:#c7cdff;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600}
+.tile.star{border-color:#d9a400;background:linear-gradient(160deg,#3a2f08,#1d1a12)}
+.tile.star .ct{background:rgba(217,164,0,.25);color:var(--gold)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--tx)}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.chip i{font-style:normal;color:var(--mut);margin-left:4px}
+.chip.on i{color:#e6e9ff}
+.stats{display:flex;gap:10px;overflow-x:auto;margin:0 0 14px;padding-bottom:2px;scrollbar-width:none}
+.stats div{flex:0 0 auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:12px;color:var(--mut)}
+.stats b{display:block;color:var(--ac2);font-size:16px}
+.note{font-size:12px;color:var(--mut);margin:0 0 12px}
+.sec{font-size:13px;color:var(--mut);font-weight:600;margin:14px 0 8px}
+.flags{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.flags button{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;min-width:84px}
+.flags button span{font-size:26px;line-height:1.2;font-weight:800;letter-spacing:1px}
+.flags button b{font-size:12px;font-weight:600}
+.flags button i{font-style:normal;font-size:11px;color:var(--ac2)}
+.code{font-size:15px!important;font-weight:800;letter-spacing:1px;color:#fff;background:linear-gradient(135deg,#2a3a8a,#1a2a5a);border-radius:8px;padding:4px 8px}
+.code.ksa{background:linear-gradient(135deg,#0c6b3a,#084d2a)}
+.code.jo{background:linear-gradient(135deg,#7a1b1b,#1a1a1a)}
+</style>
+<main>
+  <section id="v-matrix" class="view on">
+    <div id="m-home">
+      <div class="stats" id="stats"></div>
+      <h2 class="sec">By country</h2>
+      <div class="flags" id="flagrow"></div>
+      <h2 class="sec">By category</h2>
+      <div class="grid" id="cats"></div>
+      <p class="note" style="margin-top:12px">Any name starting with Eng, مهندس, م., شركة or مقاول is filed under ⭐ Business (important) and counted as Saudi. Everything else is auto-classified from how the names were saved (company, rank, city, notes). You can change anyone's category from their card; changes are kept on this device.</p>
+    </div>
+    <div id="m-drill" class="hidden">
+      <div class="crumb"><button data-back="matrix">‹ Categories</button><b id="m-title"></b></div>
+      <div class="chips" id="m-subs"></div>
+      <div class="list" id="m-list"></div>
+    </div>
+  </section>
+
+  <section id="v-earth" class="view">
+    <div id="e-home">
+      <p class="note">Country comes from the phone prefix; city from the name or notes when mentioned.</p>
+      <div class="grid" id="countries"></div>
+    </div>
+    <div id="e-drill" class="hidden">
+      <div class="crumb"><button data-back="earth">‹ Countries</button><b id="e-title"></b></div>
+      <div class="chips" id="e-subs"></div>
+      <div class="list" id="e-list"></div>
+    </div>
+  </section>
+
+  <section id="v-time" class="view">
+    <div id="t-home">
+      <p class="note">By the date each number was added to iCloud. Numbers migrated in one batch from a previous device appear under “Before May 2021”.</p>
+      <div id="years"></div>
+    </div>
+    <div id="t-drill" class="hidden">
+      <div class="crumb"><button data-back="time">‹ Timeline</button><b id="t-title"></b></div>
+      <div class="list" id="t-list"></div>
+    </div>
+  </section>
+
+  <section id="v-search" class="view">
+    <div class="crumb"><b id="s-title"></b></div>
+    <div class="list" id="s-list"></div>
+  </section>
+</main>
+
+<style>
+#years .yr{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:10px;overflow:hidden}
+#years .yh{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;width:100%;text-align:left;font-weight:600;font-size:16px}
+#years .yh span{color:var(--mut);font-size:13px;font-weight:500}
+#years .bar{height:4px;background:var(--line)}
+#years .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ac2),var(--ac))}
+#years .months{display:none;padding:6px 10px 10px;gap:6px;flex-wrap:wrap}
+#years .yr.open .months{display:flex}
+#years .mo{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px}
+#years .mo i{font-style:normal;color:var(--ac2);margin-left:4px}
+.list .c{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;overflow:hidden}
+.list .h{display:flex;align-items:center;gap:10px;padding:10px 12px;width:100%;text-align:left}
+.list .av{flex:0 0 46px;width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#2a3a8a,#1a2a5a);display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;font-weight:800;letter-spacing:1px;color:#fff}
+.list .av.ksa{background:linear-gradient(135deg,#0c6b3a,#084d2a);font-size:13px}
+.list .av.jo{background:linear-gradient(135deg,#7a1b1b,#1a1a1a);font-size:15px}
+.list .nm{flex:1;min-width:0}
+.list .nm b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext;text-align:left}
+.list .nm span{display:block;font-size:12px;color:var(--mut)}
+.list .tg{font-size:11px;color:var(--mut);background:var(--bg2);border-radius:8px;padding:2px 7px;white-space:nowrap}
+.list .d{display:none;border-top:1px solid var(--line);padding:10px 12px;font-size:13px;color:var(--mut)}
+.list .c.open .d{display:block}
+.list .ph{display:flex;align-items:center;gap:8px;margin:6px 0;flex-wrap:wrap}
+.list .ph code{font-family:ui-monospace,Menlo,monospace;color:var(--tx);font-size:14px;background:var(--bg2);padding:3px 8px;border-radius:8px}
+.list .ph a,.list .ph button{border-radius:9px;padding:5px 10px;font-size:12px;font-weight:600}
+.list .ph a.call{background:rgba(124,140,255,.2);color:#cdd3ff}
+.list .ph a.wa{background:rgba(37,211,102,.18);color:#8af0b3}
+.list .ph button{background:var(--bg2);color:var(--mut)}
+.list .ph button.ok{color:var(--ac2)}
+.list .kv{margin:4px 0}.list .kv b{color:var(--tx);font-weight:500;unicode-bidi:plaintext}
+.list .re{display:flex;align-items:center;gap:8px;margin-top:8px}
+.list select{background:var(--bg2);color:var(--tx);border:1px solid var(--line);border-radius:9px;padding:6px 8px;font-family:inherit;font-size:13px}
+.more{display:block;width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;color:var(--ac2);font-weight:600;margin-top:4px}
+.empty{color:var(--mut);text-align:center;padding:30px 0}
+</style>
+
+<style>
+nav#bar{display:flex;gap:6px;margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px}
+nav#bar button{flex:1;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;padding:8px 0;border-radius:9px;color:var(--mut);font-size:13px;font-weight:600}
+nav#bar button span{font-size:17px;line-height:1}
+nav#bar button.on{color:#fff;background:rgba(124,140,255,.28)}
+#toast{position:fixed;bottom:calc(40px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#1f2b6b;color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+#toast.show{opacity:1}
+</style>
+<style>
+.hr{display:flex;align-items:center;gap:10px}
+#gear{font-size:20px;width:38px;height:38px;border-radius:11px;background:var(--card);border:1px solid var(--line);color:var(--mut)}
+body.boot main,body.boot #search,body.boot nav#bar,body.boot .hr,body.nodata main,body.nodata #search,body.nodata nav#bar,body.nodata .hr{display:none}
+#welcome{display:none;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:36px 22px}
+body.nodata #welcome{display:flex}
+#welcome img{border-radius:22px;box-shadow:0 10px 40px rgba(46,230,197,.18)}
+#welcome h2{margin:6px 0 0;letter-spacing:4px;font-size:24px}
+#welcome p{margin:0;color:var(--mut);max-width:420px}
+#welcome ol{margin:8px 0 0;padding:0 0 0 22px;text-align:left;color:var(--tx);max-width:420px}
+#welcome ol li{margin:6px 0}
+#w-load,#w-install{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px}
+#w-any{color:var(--mut);font-size:13px;text-decoration:underline}
+.btn{position:relative;display:block;width:100%;max-width:420px;box-sizing:border-box;text-align:center;border-radius:13px;padding:13px 14px;font-weight:700;font-size:15px;border:1px solid var(--line);background:var(--card);color:var(--tx);overflow:hidden}
+.btn.pri{background:linear-gradient(135deg,#3b4bd8,#1fae98);border-color:transparent;color:#fff}
+.btn.danger{color:#ff9d9d}
+.btn input{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;font-size:100px;cursor:pointer}
+.st{font-size:13px;color:var(--mut);min-height:18px}.st.bad{color:#ff9d9d}
+#sheet{position:fixed;top:0;left:0;right:0;bottom:0;z-index:20;background:rgba(3,5,14,.7);display:flex;align-items:flex-end;justify-content:center}
+#sheet .box{width:100%;max-width:520px;box-sizing:border-box;background:var(--bg2);border:1px solid var(--line);border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+#sheet .sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:17px}
+#sheet .sh button{font-size:18px;color:var(--mut);padding:4px 8px}
+.kv2{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--mut)}
+.kv2 b{color:var(--tx);font-weight:600;text-align:right}
+#sheet .btn{margin-top:14px;max-width:none}
+#sheet .note{margin:12px 0 0}
+</style>
+<section id="welcome">
+  <img src="icon-180.png" alt="" width="96" height="96">
+  <h2>MATRIX</h2>
+  <div id="w-install" class="hidden">
+    <p>First, put Matrix on your Home Screen:</p>
+    <ol><li>Tap the Share button in Safari.</li><li>Choose “Add to Home Screen”, then “Add”.</li><li>Open Matrix from the new icon and load your contacts there.</li></ol>
+    <button id="w-any">Load in this browser anyway</button>
+  </div>
+  <div id="w-load">
+    <p>Load your contacts file once. After that Matrix works without internet, and your contacts stay only on this phone.</p>
+    <label class="btn pri">Load contacts file<input class="pick" data-st="w-st" type="file"></label>
+    <div id="w-st" class="st"></div>
+  </div>
+</section>
+<div id="sheet" class="hidden">
+  <div class="box">
+    <div class="sh"><b>Settings</b><button id="sheet-x" aria-label="Close">✕</button></div>
+    <div class="kv2"><span>Contacts on this phone</span><b id="set-count">—</b></div>
+    <div class="kv2"><span>Data date</span><b id="set-date">—</b></div>
+    <div class="kv2"><span>Loaded on this phone</span><b id="set-loaded">—</b></div>
+    <div class="kv2"><span>Works without internet</span><b id="set-off">Checking…</b></div>
+    <label class="btn pri">Update contacts — load a newer file<input class="pick" data-st="set-st" type="file"></label>
+    <div id="set-st" class="st"></div>
+    <button class="btn danger" id="wipe">Remove contacts from this phone</button>
+    <p class="note">Your contacts are stored only on this phone. Nothing is uploaded anywhere. Matrix 1.0</p>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+const CATS = [
+  ['⭐ Business','⭐'],['Family & Close','👨‍👩‍👧'],['Companies & Partners','🏢'],['Engineers & Professionals','👷'],['Contractors & Suppliers','🏗️'],
+  ['Military & Officials','🎖️'],['Government','🏛️'],['Banks & Finance','🏦'],['Doctors & Health','🩺'],['Lawyers & Consultants','⚖️'],
+  ['Housing & Real Estate','🏠'],['Services, Shops & Cars','🛠️'],['Matchmaking & Events','💍'],['Service Numbers & Codes','📟'],['Friends & Acquaintances','👥']
+];
+const ICON = Object.fromEntries(CATS);
+const COUNTRY = {SA:'Saudi Arabia',JO:'Jordan',EG:'Egypt',AE:'UAE',MA:'Morocco',US:'USA',TR:'Turkey',IN:'India',GB:'UK',LB:'Lebanon',KW:'Kuwait',IL:'Palestine (48)',FR:'France',PS:'Palestine',GE:'Georgia',AU:'Australia',NZ:'New Zealand',SD:'Sudan',DE:'Germany',OM:'Oman',RU:'Russia',CN:'China',IQ:'Iraq',CA:'Canada',QA:'Qatar',BH:'Bahrain',SY:'Syria',PK:'Pakistan',IT:'Italy',TN:'Tunisia',DZ:'Algeria',YE:'Yemen',CZ:'Czechia',SE:'Sweden',PL:'Poland',CO:'Colombia','':'Unknown'};
+const FLAG = {EG:'🇪🇬',AE:'🇦🇪',MA:'🇲🇦',US:'🇺🇸',TR:'🇹🇷',IN:'🇮🇳',GB:'🇬🇧',LB:'🇱🇧',KW:'🇰🇼',IL:'🇵🇸',FR:'🇫🇷',PS:'🇵🇸',GE:'🇬🇪',AU:'🇦🇺',NZ:'🇳🇿',SD:'🇸🇩',DE:'🇩🇪',OM:'🇴🇲',RU:'🇷🇺',CN:'🇨🇳',IQ:'🇮🇶',CA:'🇨🇦',QA:'🇶🇦',BH:'🇧🇭',SY:'🇸🇾',PK:'🇵🇰',IT:'🇮🇹',TN:'🇹🇳',DZ:'🇩🇿',YE:'🇾🇪',CZ:'🇨🇿',SE:'🇸🇪',PL:'🇵🇱',CO:'🇨🇴','':'🌐'};
+/* Saudi Arabia and Jordan use text codes instead of flags */
+const CODE = {SA:'KSA', JO:'JO'};
+const badge = co => CODE[co] ? '<span class="code '+co.toLowerCase()+'">'+CODE[co]+'</span>' : '<span>'+(FLAG[co]||'🌐')+'</span>';
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const BULK = '2021-05-18';
+
+let DATA = [];
+let overrides = {};
+try { overrides = JSON.parse(localStorage.getItem('matrix-cat-overrides') || '{}') || {}; } catch(e) { overrides = {}; }
+const catOf = c => overrides[c.id] || c.c;
+const $ = s => document.querySelector(s);
+const esc = s => String(s||'').replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+
+function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('show'),1500); }
+function digits(p){ return (p||'').replace(/[^\d+]/g,''); }
+function waLink(p){ const d=digits(p).replace(/^\+/,''); return /^\d{8,15}$/.test(d) ? 'https://wa.me/'+d : ''; }
+const cityOf = c => (c.ci && c.ci!==COUNTRY[c.co]) ? c.ci : '';
+
+/* ---------- contact list rendering ---------- */
+function renderList(el, arr, page){
+  page = page || 0; const PAGE = 60;
+  if (page===0) el.innerHTML = '';
+  const slice = arr.slice(page*PAGE, (page+1)*PAGE);
+  if (!arr.length) { el.innerHTML = '<div class="empty">No results</div>'; return; }
+  const frag = document.createDocumentFragment();
+  for (const c of slice) frag.appendChild(card(c));
+  const old = el.querySelector('.more'); if (old) old.remove();
+  el.appendChild(frag);
+  if (arr.length > (page+1)*PAGE) {
+    const b=document.createElement('button'); b.className='more'; b.textContent='Show more ('+(arr.length-(page+1)*PAGE)+' left)';
+    b.onclick=()=>renderList(el, arr, page+1); el.appendChild(b);
+  }
+}
+function card(c){
+  const d=document.createElement('div'); d.className='c';
+  const loc = cityOf(c) || (COUNTRY[c.co]||'');
+  const av = CODE[c.co] ? '<div class="av '+c.co.toLowerCase()+'" title="'+esc(COUNTRY[c.co])+'">'+CODE[c.co]+'</div>' : '<div class="av" title="'+esc(COUNTRY[c.co]||'')+'">'+(FLAG[c.co]||'🌐')+'</div>';
+  d.innerHTML = '<button class="h">'+av+'<div class="nm"><b>'+(c.imp?'⭐ ':'')+esc(c.n)+'</b><span>'+esc(c.p[0]||'—')+(c.p.length>1?' +'+(c.p.length-1):'')+'</span></div><span class="tg">'+esc(loc)+'</span></button><div class="d"></div>';
+  d.querySelector('.h').onclick = () => { const open=d.classList.toggle('open'); if (open && !d.querySelector('.d').innerHTML) fillDetail(d, c); };
+  return d;
+}
+function fillDetail(d, c){
+  const box = d.querySelector('.d');
+  let h = '';
+  for (const p of c.p) {
+    const wa = waLink(p);
+    h += '<div class="ph"><code>'+esc(p)+'</code><a class="call" href="tel:'+esc(digits(p))+'">📞 Call</a>'+(wa?'<a class="wa" href="'+wa+'" target="_blank" rel="noopener">WhatsApp</a>':'')+'<button data-copy="'+esc(p)+'">Copy</button></div>';
+  }
+  if (c.o) h += '<div class="kv">Company: <b>'+esc(c.o)+'</b></div>';
+  if (c.cp && c.cp!==c.o) h += '<div class="kv">Organization: <b>'+esc(c.cp)+'</b></div>';
+  if (c.t) h += '<div class="kv">Title: <b>'+esc(c.t)+'</b></div>';
+  if (c.e && c.e.length) h += '<div class="kv">Email: <b>'+esc(c.e.join(', '))+'</b></div>';
+  if (c.no) h += '<div class="kv">Note: <b>'+esc(c.no)+'</b></div>';
+  h += '<div class="kv">Location: <b>'+esc((cityOf(c)?cityOf(c)+' — ':'')+(COUNTRY[c.co]||'Unknown'))+'</b> · Added: <b>'+esc(c.d===BULK?'before May 2021':c.d)+'</b></div>';
+  h += '<div class="re">Category: <select>'+CATS.map(([k,i])=>'<option value="'+esc(k)+'"'+(catOf(c)===k?' selected':'')+'>'+i+' '+esc(k)+'</option>').join('')+'</select></div>';
+  box.innerHTML = h;
+  box.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { navigator.clipboard.writeText(b.dataset.copy).then(()=>{b.classList.add('ok');b.textContent='Copied ✓';toast('Number copied');}).catch(()=>toast('Could not copy — select it manually')); });
+  box.querySelector('select').onchange = e => {
+    const v = e.target.value;
+    if (v === c.c) delete overrides[c.id]; else overrides[c.id] = v;
+    try { localStorage.setItem('matrix-cat-overrides', JSON.stringify(overrides)); } catch(err) {}
+    toast('Category changed to: '+v); buildMatrixHome();
+  };
+}
+
+/* ---------- Matrix (categories) ---------- */
+function buildMatrixHome(){
+  const counts = {}; for (const c of DATA) counts[catOf(c)] = (counts[catOf(c)]||0)+1;
+  const countries = new Set(DATA.map(c=>c.co).filter(Boolean));
+  const companies = new Set(DATA.map(c=>c.cp).filter(Boolean));
+  const cities = new Set(DATA.map(cityOf).filter(Boolean));
+  $('#stats').innerHTML = '<div><b>'+DATA.length+'</b>contacts</div><div><b>'+CATS.length+'</b>categories</div><div><b>'+countries.size+'</b>countries</div><div><b>'+cities.size+'</b>cities</div><div><b>'+companies.size+'</b>companies</div>'+(META.updated?'<div><b>'+esc(fmtDate(META.updated))+'</b>data date</div>':'');
+  const cc = {}; for (const c of DATA) cc[c.co]=(cc[c.co]||0)+1;
+  const ck = Object.keys(cc).sort((a,b)=>cc[b]-cc[a]);
+  $('#flagrow').innerHTML = ck.map(k=>'<button data-co="'+esc(k)+'">'+badge(k)+'<b>'+esc(COUNTRY[k]||k)+'</b><i>'+cc[k]+'</i></button>').join('');
+  $('#flagrow').querySelectorAll('button').forEach(b => b.onclick = () => { showView('earth'); openCountry(b.dataset.co); });
+  $('#cats').innerHTML = CATS.map(([k,i]) => '<button class="tile'+(k.startsWith('⭐')?' star':'')+'" data-cat="'+esc(k)+'"><span class="ic">'+i+'</span><span class="nm">'+esc(k)+'</span><span class="ct">'+(counts[k]||0)+'</span></button>').join('');
+  $('#cats').querySelectorAll('.tile').forEach(t => t.onclick = () => openCat(t.dataset.cat));
+}
+function openCat(k){
+  const arr = DATA.filter(c => catOf(c)===k);
+  $('#m-home').classList.add('hidden'); $('#m-drill').classList.remove('hidden');
+  $('#m-title').textContent = (k.startsWith('⭐')?'':(ICON[k]||'')+' ')+k+' — '+arr.length;
+  const subKey = c => (k==='Companies & Partners') ? (c.cp||'Other') : (k.startsWith('⭐') || k==='Military & Officials' || k==='Friends & Acquaintances') ? (c.s||'Unknown') : (COUNTRY[c.co]||'Unknown');
+  const groups = {}; for (const c of arr) { const s=subKey(c); groups[s]=(groups[s]||0)+1; }
+  const keys = Object.keys(groups).sort((a,b)=>groups[b]-groups[a]);
+  let cur = '';
+  const draw = () => renderList($('#m-list'), cur ? arr.filter(c=>subKey(c)===cur) : arr);
+  $('#m-subs').innerHTML = '<button class="chip on" data-s="">All <i>'+arr.length+'</i></button>' + keys.map(s=>'<button class="chip" data-s="'+esc(s)+'">'+esc(s)+' <i>'+groups[s]+'</i></button>').join('');
+  $('#m-subs').querySelectorAll('.chip').forEach(b => b.onclick = () => { cur=b.dataset.s; $('#m-subs').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on', x===b)); draw(); window.scrollTo({top:0}); });
+  draw(); window.scrollTo({top:0});
+}
+
+/* ---------- Places ---------- */
+function buildEarthHome(){
+  const counts = {}; for (const c of DATA) counts[c.co] = (counts[c.co]||0)+1;
+  const keys = Object.keys(counts).sort((a,b)=>counts[b]-counts[a]);
+  $('#countries').innerHTML = keys.map(k => '<button class="tile" data-co="'+esc(k)+'"><span class="ic">'+badge(k)+'</span><span class="nm">'+esc(COUNTRY[k]||k)+'</span><span class="ct">'+counts[k]+'</span></button>').join('');
+  $('#countries').querySelectorAll('.tile').forEach(t => t.onclick = () => openCountry(t.dataset.co));
+}
+function openCountry(co){
+  const arr = DATA.filter(c => c.co===co);
+  $('#e-home').classList.add('hidden'); $('#e-drill').classList.remove('hidden');
+  $('#e-title').textContent = (CODE[co]||FLAG[co]||'🌐')+' '+(COUNTRY[co]||co)+' — '+arr.length;
+  const cityKey = c => cityOf(c) || 'City not specified';
+  const groups = {}; for (const c of arr) { const s=cityKey(c); groups[s]=(groups[s]||0)+1; }
+  const keys = Object.keys(groups).sort((a,b)=>groups[b]-groups[a]);
+  let cur='';
+  const draw = () => renderList($('#e-list'), cur ? arr.filter(c=>cityKey(c)===cur) : arr);
+  $('#e-subs').innerHTML = '<button class="chip on" data-s="">All <i>'+arr.length+'</i></button>' + keys.map(s=>'<button class="chip" data-s="'+esc(s)+'">'+esc(s)+' <i>'+groups[s]+'</i></button>').join('');
+  $('#e-subs').querySelectorAll('.chip').forEach(b => b.onclick = () => { cur=b.dataset.s; $('#e-subs').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on', x===b)); draw(); window.scrollTo({top:0}); });
+  draw(); window.scrollTo({top:0});
+}
+
+/* ---------- Timeline ---------- */
+function buildTimeHome(){
+  const years = {}; let bulk = 0;
+  for (const c of DATA) { if (c.d===BULK) { bulk++; continue; } const y=c.d.slice(0,4), m=c.d.slice(5,7); years[y]=years[y]||{n:0,m:{}}; years[y].n++; years[y].m[m]=(years[y].m[m]||0)+1; }
+  const ys = Object.keys(years).sort().reverse();
+  const max = Math.max(1, ...ys.map(y=>years[y].n), bulk);
+  let h = '';
+  for (const y of ys) {
+    const ms = Object.keys(years[y].m).sort().reverse();
+    h += '<div class="yr"><button class="yh">'+y+'<span>'+years[y].n+' contacts</span></button><div class="bar"><i style="width:'+Math.round(100*years[y].n/max)+'%"></i></div><div class="months">'+ms.map(m=>'<button class="mo" data-ym="'+y+'-'+m+'">'+MONTHS[+m-1]+' <i>'+years[y].m[m]+'</i></button>').join('')+'</div></div>';
+  }
+  h += '<div class="yr"><button class="yh" data-ym="'+BULK+'">Before May 2021 (migrated from a previous device)<span>'+bulk+' contacts</span></button><div class="bar"><i style="width:'+Math.round(100*bulk/max)+'%"></i></div></div>';
+  $('#years').innerHTML = h;
+  $('#years').querySelectorAll('.yh').forEach(b => b.onclick = () => { if (b.dataset.ym) openMonth(b.dataset.ym); else b.parentElement.classList.toggle('open'); });
+  $('#years').querySelectorAll('.mo').forEach(b => b.onclick = () => openMonth(b.dataset.ym));
+}
+function openMonth(ym){
+  const arr = ym===BULK ? DATA.filter(c=>c.d===BULK) : DATA.filter(c=>c.d.startsWith(ym) && c.d!==BULK);
+  arr.sort((a,b)=> a.d<b.d?1:-1);
+  $('#t-home').classList.add('hidden'); $('#t-drill').classList.remove('hidden');
+  $('#t-title').textContent = (ym===BULK ? 'Before May 2021' : MONTHS[+ym.slice(5,7)-1]+' '+ym.slice(0,4))+' — '+arr.length;
+  renderList($('#t-list'), arr); window.scrollTo({top:0});
+}
+
+/* ---------- Search ---------- */
+function norm(s){ return (s||'').toLowerCase().replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ً-ْ]/g,''); }
+function doSearch(q){
+  q = norm(q.trim()); const qd = q.replace(/[^\d]/g,'');
+  if (!q) { showView(lastView); $('#clear').classList.add('hidden'); return; }
+  $('#clear').classList.remove('hidden');
+  const res = DATA.filter(c => norm(c.n).includes(q) || norm(c.o).includes(q) || norm(c.cp).includes(q) || norm(c.no).includes(q) || norm(c.ci).includes(q) || norm(catOf(c)).includes(q) || (qd.length>=3 && c.p.some(p=>digits(p).includes(qd))) || (c.e||[]).some(e=>norm(e).includes(q)));
+  $('#s-title').textContent = 'Search results: '+res.length;
+  renderList($('#s-list'), res);
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('on')); $('#v-search').classList.add('on');
+}
+
+/* ---------- Views / routing ---------- */
+let lastView = 'matrix';
+function showView(v){
+  if (!['matrix','earth','time'].includes(v)) v='matrix';
+  lastView = v;
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('on')); $('#v-'+v).classList.add('on');
+  document.querySelectorAll('#bar button').forEach(b=>b.classList.toggle('on', b.dataset.view===v));
+  if (location.hash !== '#'+v) { try { history.replaceState(null,'','#'+v); } catch(e) {} }
+}
+document.querySelectorAll('#bar button').forEach(b => b.onclick = () => { $('#q').value=''; $('#clear').classList.add('hidden'); showView(b.dataset.view); window.scrollTo({top:0}); });
+document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { const v=b.dataset.back; const p={matrix:'m',earth:'e',time:'t'}[v]; $('#'+p+'-drill').classList.add('hidden'); $('#'+p+'-home').classList.remove('hidden'); window.scrollTo({top:0}); });
+$('#q').addEventListener('input', e => doSearch(e.target.value));
+$('#clear').onclick = () => { $('#q').value=''; doSearch(''); };
+window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
+
+/* ---------- Contacts live only on this phone (IndexedDB) ---------- */
+let META = {};
+const WIPE_LABEL = 'Remove contacts from this phone';
+function fmtDate(d){ const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d||''); return m ? (+m[3])+' '+MONTHS[+m[2]-1].slice(0,3)+' '+m[1] : '—'; }
+function idb(){ return new Promise((res, rej) => { const r = indexedDB.open('matrix', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+function kv(mode, fn){ return idb().then(db => new Promise((res, rej) => { const tx = db.transaction('kv', mode); const rq = fn(tx.objectStore('kv')); tx.oncomplete = () => { db.close(); res(rq && rq.result); }; tx.onerror = tx.onabort = () => { db.close(); rej(tx.error || new Error('Storage error')); }; })); }
+const loadSaved = () => kv('readonly', s => s.get('contacts'));
+const saveData = rec => kv('readwrite', s => s.put(rec, 'contacts'));
+const wipeData = () => kv('readwrite', s => s.delete('contacts'));
+
+function parseFile(text){
+  let j; try { j = JSON.parse(text); } catch(e) { throw new Error('this is not a Matrix contacts file.'); }
+  const list = Array.isArray(j) ? j : (j && Array.isArray(j.contacts) ? j.contacts : null);
+  if (!list || !list.length) throw new Error('this file has no contacts in it.');
+  if (!list.every(c => c && typeof c.n === 'string' && Array.isArray(c.p) && typeof c.c === 'string')) throw new Error('this is not a Matrix contacts file.');
+  for (const c of list) { c.id = String(c.id); c.d = typeof c.d === 'string' && c.d ? c.d : BULK; c.co = c.co || ''; }
+  return { contacts: list, updated: (!Array.isArray(j) && typeof j.updated === 'string') ? j.updated : '', loaded: new Date().toISOString() };
+}
+function fillSettings(){ $('#set-count').textContent = DATA.length.toLocaleString('en'); $('#set-date').textContent = fmtDate(META.updated); $('#set-loaded').textContent = fmtDate(META.loaded); }
+function closeSheet(){ $('#sheet').classList.add('hidden'); }
+function show(rec){
+  DATA = rec.contacts; META = rec;
+  document.body.classList.remove('boot','nodata');
+  $('#total').textContent = DATA.length.toLocaleString('en');
+  ['m','e','t'].forEach(p => { $('#'+p+'-drill').classList.add('hidden'); $('#'+p+'-home').classList.remove('hidden'); });
+  $('#q').value = ''; $('#clear').classList.add('hidden');
+  buildMatrixHome(); buildEarthHome(); buildTimeHome();
+  showView(location.hash.slice(1) || 'matrix');
+  fillSettings();
+}
+function empty(){ DATA = []; META = {}; document.body.classList.remove('boot'); document.body.classList.add('nodata'); }
+function importFile(file, st){
+  if (!file) return;
+  st.textContent = 'Reading…'; st.className = 'st';
+  file.text().then(t => { const rec = parseFile(t); return saveData(rec).then(() => rec); })
+    .then(rec => { st.textContent = ''; closeSheet(); show(rec); window.scrollTo({top:0}); toast(rec.contacts.length.toLocaleString('en')+' contacts saved on this phone'); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{}); })
+    .catch(err => { st.textContent = 'Could not load: '+((err && err.message) || err); st.className = 'st bad'; });
+}
+document.querySelectorAll('input.pick').forEach(inp => inp.addEventListener('change', () => { importFile(inp.files[0], $('#'+inp.dataset.st)); inp.value = ''; }));
+$('#gear').onclick = () => { fillSettings(); $('#set-st').textContent = ''; $('#sheet').classList.remove('hidden'); };
+$('#sheet-x').onclick = closeSheet;
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+$('#wipe').onclick = function(){
+  if (this.dataset.arm) { delete this.dataset.arm; this.textContent = WIPE_LABEL; wipeData().then(() => { closeSheet(); empty(); toast('Contacts removed from this phone'); }).catch(() => toast('Could not remove')); }
+  else { this.dataset.arm = '1'; this.textContent = 'Tap again to remove'; setTimeout(() => { delete this.dataset.arm; this.textContent = WIPE_LABEL; }, 4000); }
+};
+/* On iPhone, a Home Screen app keeps its own storage, separate from Safari: load the file inside the installed app. */
+if (('standalone' in navigator) && !navigator.standalone) { $('#w-install').classList.remove('hidden'); $('#w-load').classList.add('hidden'); }
+$('#w-any').onclick = () => { $('#w-load').classList.remove('hidden'); $('#w-any').classList.add('hidden'); };
+
+/* ---------- Offline: the service worker keeps the app's own files on the phone ---------- */
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready)
+    .then(() => { $('#set-off').textContent = 'Ready ✓'; })
+    .catch(err => { $('#set-off').textContent = 'Not ready ('+((err && err.message) || err)+')'; });
+} else { $('#set-off').textContent = 'Not supported in this browser'; }
+
+loadSaved().then(rec => { if (rec && Array.isArray(rec.contacts) && rec.contacts.length) show(rec); else empty(); })
+  .catch(err => { empty(); $('#w-st').textContent = 'Storage is not available: '+((err && err.message) || err); $('#w-st').className = 'st bad'; });
+})();
+</script>
+</body>
+</html>
