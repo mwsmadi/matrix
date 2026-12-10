@@ -45,8 +45,8 @@ input{font-family:inherit}
 </style>
 <header id="top">
   <div class="row">
-    <h1>MATRIX <small>Contacts — by category, place and time</small></h1>
-    <div class="hr"><div id="count"><b id="total">…</b>contacts</div><button id="gear" aria-label="Settings">⚙</button></div>
+    <h1>MATRIX <small>By category, place and time</small></h1>
+    <div class="hr"><div id="count"><b id="total">…</b>contacts</div><button id="langbtn" aria-label="Language">ع</button><button id="gear" aria-label="Settings">⚙</button></div>
   </div>
   <div id="search">
     <span>🔎</span>
@@ -220,6 +220,15 @@ body.nodata #welcome{display:flex}
 .kv2 b{color:var(--tx);font-weight:600;text-align:right}
 #sheet .btn{margin-top:14px;max-width:none}
 #sheet .note{margin:12px 0 0}
+#langbtn{font-size:15px;font-weight:700;width:38px;height:38px;border-radius:11px;background:var(--card);border:1px solid var(--line);color:var(--tx)}
+#set-lang button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:5px 12px;font-size:13px;color:var(--mut);margin-inline-start:6px}
+#set-lang button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.list .nm span,.list .ph code{direction:ltr;unicode-bidi:isolate}
+[dir=rtl] .tile,[dir=rtl] .list .h,[dir=rtl] .list .nm b,[dir=rtl] .list .nm span,[dir=rtl] #years .yh,[dir=rtl] #welcome ol{text-align:right}
+[dir=rtl] .tile .ct{right:auto;left:12px}
+[dir=rtl] .chip i,[dir=rtl] #years .mo i{margin-left:0;margin-right:4px}
+[dir=rtl] #count,[dir=rtl] .kv2 b{text-align:left}
+[dir=rtl] #welcome ol{padding:0 22px 0 0}
 </style>
 <section id="welcome">
   <img src="icon-180.png" alt="" width="96" height="96">
@@ -242,10 +251,11 @@ body.nodata #welcome{display:flex}
     <div class="kv2"><span>Data date</span><b id="set-date">—</b></div>
     <div class="kv2"><span>Loaded on this phone</span><b id="set-loaded">—</b></div>
     <div class="kv2"><span>Works without internet</span><b id="set-off">Checking…</b></div>
+    <div class="kv2"><span>Language</span><b id="set-lang"><button data-lang="en">English</button><button data-lang="ar">العربية</button></b></div>
     <label class="btn pri">Update contacts — load a newer file<input class="pick" data-st="set-st" type="file"></label>
     <div id="set-st" class="st"></div>
     <button class="btn danger" id="wipe">Remove contacts from this phone</button>
-    <p class="note">Your contacts are stored only on this phone. Nothing is uploaded anywhere. Matrix 1.3</p>
+    <p class="note">Your contacts are stored only on this phone. Nothing is uploaded anywhere. Matrix 1.4</p>
   </div>
 </div>
 <div id="toast"></div>
@@ -259,8 +269,8 @@ const CATS = [
   ['Housing & Real Estate','🏠'],['Services, Shops & Cars','🛠️'],['Matchmaking & Events','💍'],['Service Numbers & Codes','📟'],['Friends & Acquaintances','👥']
 ];
 const ICON = Object.fromEntries(CATS);
-const COUNTRY = {SA:'Saudi Arabia',JO:'Jordan',EG:'Egypt',AE:'UAE',MA:'Morocco',US:'USA',TR:'Turkey',IN:'India',GB:'UK',LB:'Lebanon',KW:'Kuwait',IL:'Palestine (48)',FR:'France',PS:'Palestine',GE:'Georgia',AU:'Australia',NZ:'New Zealand',SD:'Sudan',DE:'Germany',OM:'Oman',RU:'Russia',CN:'China',IQ:'Iraq',CA:'Canada',QA:'Qatar',BH:'Bahrain',SY:'Syria',PK:'Pakistan',IT:'Italy',TN:'Tunisia',DZ:'Algeria',YE:'Yemen',CZ:'Czechia',SE:'Sweden',PL:'Poland',CO:'Colombia','':'Unknown'};
-const FLAG = {EG:'🇪🇬',AE:'🇦🇪',MA:'🇲🇦',US:'🇺🇸',TR:'🇹🇷',IN:'🇮🇳',GB:'🇬🇧',LB:'🇱🇧',KW:'🇰🇼',IL:'🇵🇸',FR:'🇫🇷',PS:'🇵🇸',GE:'🇬🇪',AU:'🇦🇺',NZ:'🇳🇿',SD:'🇸🇩',DE:'🇩🇪',OM:'🇴🇲',RU:'🇷🇺',CN:'🇨🇳',IQ:'🇮🇶',CA:'🇨🇦',QA:'🇶🇦',BH:'🇧🇭',SY:'🇸🇾',PK:'🇵🇰',IT:'🇮🇹',TN:'🇹🇳',DZ:'🇩🇿',YE:'🇾🇪',CZ:'🇨🇿',SE:'🇸🇪',PL:'🇵🇱',CO:'🇨🇴','':'🌐'};
+const COUNTRY = {SA:'Saudi Arabia',JO:'Jordan',EG:'Egypt',AE:'UAE',MA:'Morocco',US:'USA',TR:'Turkey',IN:'India',GB:'UK',LB:'Lebanon',KW:'Kuwait',IL:'Palestine (48)',FR:'France',PS:'Palestine',GE:'Georgia',AU:'Australia',NZ:'New Zealand',SD:'Sudan',DE:'Germany',OM:'Oman',RU:'Russia',CN:'China',IQ:'Iraq',CA:'Canada',QA:'Qatar',BH:'Bahrain',SY:'Syria',PK:'Pakistan',IT:'Italy',TN:'Tunisia',DZ:'Algeria',YE:'Yemen',CZ:'Czechia',SE:'Sweden',PL:'Poland',CO:'Colombia',SG:'Singapore','':'Unknown'};
+const FLAG = {EG:'🇪🇬',AE:'🇦🇪',MA:'🇲🇦',US:'🇺🇸',TR:'🇹🇷',IN:'🇮🇳',GB:'🇬🇧',LB:'🇱🇧',KW:'🇰🇼',IL:'🇵🇸',FR:'🇫🇷',PS:'🇵🇸',GE:'🇬🇪',AU:'🇦🇺',NZ:'🇳🇿',SD:'🇸🇩',DE:'🇩🇪',OM:'🇴🇲',RU:'🇷🇺',CN:'🇨🇳',IQ:'🇮🇶',CA:'🇨🇦',QA:'🇶🇦',BH:'🇧🇭',SY:'🇸🇾',PK:'🇵🇰',IT:'🇮🇹',TN:'🇹🇳',DZ:'🇩🇿',YE:'🇾🇪',CZ:'🇨🇿',SE:'🇸🇪',PL:'🇵🇱',CO:'🇨🇴',SG:'🇸🇬','':'🌐'};
 /* Saudi Arabia and Jordan use text codes instead of flags */
 const CODE = {SA:'KSA', JO:'JO'};
 /* the place tag on each row: flag + country (or city), coloured per country */
@@ -317,8 +327,8 @@ function fillDetail(d, c){
   if (c.t) h += '<div class="kv">Title: <b>'+esc(c.t)+'</b></div>';
   if (c.e && c.e.length) h += '<div class="kv">Email: <b>'+esc(c.e.join(', '))+'</b></div>';
   if (c.no) h += '<div class="kv">Note: <b>'+esc(c.no)+'</b></div>';
-  h += '<div class="kv">Location: <b>'+esc((cityOf(c)?cityOf(c)+' — ':'')+(COUNTRY[c.co]||'Unknown'))+'</b> · Added: <b>'+esc(c.d===BULK?'before May 2021':c.d)+'</b></div>';
-  h += '<div class="re">Category: <select>'+CATS.map(([k,i])=>'<option value="'+esc(k)+'"'+(catOf(c)===k?' selected':'')+'>'+i+' '+esc(k)+'</option>').join('')+'</select></div>';
+  h += '<div class="kv loc">Location: <b>'+esc((cityOf(c)?cityOf(c)+' — ':'')+(COUNTRY[c.co]||'Unknown'))+'</b> · Added: <b>'+esc(c.d===BULK?'before May 2021':c.d)+'</b></div>';
+  h += '<div class="re">Category: <select>'+CATS.map(([k,i])=>'<option value="'+esc(k)+'"'+(catOf(c)===k?' selected':'')+'>'+(k.startsWith('⭐') ? '' : i+' ')+esc(k)+'</option>').join('')+'</select></div>';
   box.innerHTML = h;
   box.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { navigator.clipboard.writeText(b.dataset.copy).then(()=>{b.classList.add('ok');b.textContent='Copied ✓';toast('Number copied');}).catch(()=>toast('Could not copy — select it manually')); });
   box.querySelector('select').onchange = e => {
@@ -408,7 +418,7 @@ function doSearch(q){
   q = norm(q.trim()); const qd = q.replace(/[^\d]/g,'');
   if (!q) { showView(lastView); $('#clear').classList.add('hidden'); syncBack(); return; }
   $('#clear').classList.remove('hidden');
-  const res = DATA.filter(c => norm(c.n).includes(q) || norm(c.o).includes(q) || norm(c.cp).includes(q) || norm(c.no).includes(q) || norm(c.ci).includes(q) || norm(catOf(c)).includes(q) || (qd.length>=3 && c.p.some(p=>digits(p).includes(qd))) || (c.e||[]).some(e=>norm(e).includes(q)));
+  const res = DATA.filter(c => norm(c.n).includes(q) || norm(c.o).includes(q) || norm(c.cp).includes(q) || norm(c.no).includes(q) || norm(c.ci).includes(q) || norm(catOf(c)).includes(q) || norm(AR[catOf(c)]).includes(q) || norm(AR[c.ci]).includes(q) || (qd.length>=3 && c.p.some(p=>digits(p).includes(qd))) || (c.e||[]).some(e=>norm(e).includes(q)));
   $('#s-title').textContent = 'Search results: '+res.length;
   renderList($('#s-list'), res);
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('on')); $('#v-search').classList.add('on'); syncBack();
@@ -523,6 +533,53 @@ if ('serviceWorker' in navigator) {
 
 loadSaved().then(rec => { if (rec && Array.isArray(rec.contacts) && rec.contacts.length) show(rec); else empty(); })
   .catch(err => { empty(); $('#w-st').textContent = 'Storage is not available: '+((err && err.message) || err); $('#w-st').className = 'st bad'; });
+/* ---------- Language: English / Arabic, switchable any time ---------- */
+const AR = {"Darco":"داركو","eXtra":"اكسترا","Madar":"مدار","Abdul Latif Jameel":"عبداللطيف جميل","Bawani":"بواني","German Organization":"المنظمة الألمانية","Al Tamimi":"التميمي","Daman":"ضمان","Al Rai Newspaper":"جريدة الرأي","Al Ghosab":"الغصاب","Taqat":"طاقات","Al Hokair":"الحكير","Shoring":"شورنغ","Corp":"كورب","Zimam Al-Quwwa":"زمام القوة","Al Sharaa Project":"مشروع الشراع","Sahab":"سحاب","Contractors Platform":"منصة مقاولين","Al Jawan":"الجوان","Media":"إعلام","Nesma":"نسما","Nova":"نوفا","Let's Speak":"لتس سبيك","Imtiaz":"امتياز","Multaqa Al-Nashama":"ملتقى النشاما","Al Rashid":"الراشد","University":"الجامعة","MOBCO":"موبكو","Ozood":"اوزود","Precast":"بريكاست","Jordan Ambulance Society":"الجمعية الأردنية للإسعاف","Jeddah":"جدة","Amman":"عمّان","Riyadh":"الرياض","Eastern Province":"الشرقية","Cairo / Egypt":"القاهرة/مصر","Makkah":"مكة","Madinah":"المدينة المنورة","Morocco":"المغرب","Al-Jouf & Qurayyat":"الجوف والقريات","Tabuk & NEOM":"تبوك ونيوم","UAE":"الإمارات","Other Jordanian cities":"مدن أردنية أخرى","Irbid":"إربد","Qassim & Hail":"القصيم وحائل","Paris":"باريس","Southern region":"الجنوب","Karak":"الكرك","Doha":"الدوحة","Taif":"الطائف","Turkey":"تركيا","Petra":"البتراء","Yanbu":"ينبع","Aqaba":"العقبة","Zarqa":"الزرقاء","Engineers":"مهندسون","Companies":"شركات","Contractors":"مقاولون","Formal relations":"علاقات رسمية","Royal Court & Princes":"الديوان والأمراء","MPs":"نواب","Other":"أخرى","Unknown":"غير معروف","Family & Close":"العائلة والمقربون","Companies & Partners":"شركات وجهات عمل","Engineers & Professionals":"مهندسون ومهنيو المشاريع","Contractors & Suppliers":"مقاولون وموردون ومصانع","Military & Officials":"عسكريون وشخصيات رسمية","Government":"جهات حكومية","Banks & Finance":"بنوك وتمويل وتداول","Doctors & Health":"أطباء وصحة","Lawyers & Consultants":"محامون واستشارات","Housing & Real Estate":"سكن وعقار","Services, Shops & Cars":"خدمات ومحلات وسيارات","Matchmaking & Events":"خطابة ومناسبات","Service Numbers & Codes":"أرقام خدمات وأكواد","Friends & Acquaintances":"أصدقاء ومعارف","⭐ Business":"⭐ بزنس","By category, place and time":"حسب التصنيف والمكان والزمن","contacts":"جهة اتصال","categories":"تصنيف","countries":"دولة","cities":"مدينة","companies":"شركة","data date":"تاريخ البيانات","Categories":"التصنيفات","Places":"الأماكن","Timeline":"الزمن","By country":"حسب الدولة","By category":"حسب التصنيف","← Back":"→ رجوع","All":"الكل","No results":"لا توجد نتائج","City not specified":"المدينة غير محددة","📞 Call":"📞 اتصال","WhatsApp":"واتساب","Copy":"نسخ","Copied ✓":"تم النسخ ✓","Company:":"الشركة:","Organization:":"الجهة:","Title:":"المسمى:","Email:":"البريد:","Note:":"ملاحظة:","Location:":"المكان:","· Added:":"· أُضيف:","Category:":"التصنيف:","before May 2021":"قبل مايو 2021","Before May 2021":"قبل مايو 2021","Before May 2021 (migrated from a previous device)":"قبل مايو 2021 (منقولة من جهاز سابق)","Settings":"الإعدادات","Contacts on this phone":"جهات الاتصال على هذا الجوال","Data date":"تاريخ البيانات","Loaded on this phone":"تاريخ التحميل على الجوال","Works without internet":"يعمل بدون إنترنت","Language":"اللغة","Ready ✓":"جاهز ✓","Checking…":"جارٍ الفحص…","Update contacts — load a newer file":"تحديث جهات الاتصال — تحميل ملف أحدث","Remove contacts from this phone":"حذف جهات الاتصال من هذا الجوال","Tap again to remove":"اضغط مرة ثانية للحذف","Load contacts file":"تحميل ملف جهات الاتصال","Load in this browser anyway":"التحميل في هذا المتصفح على أي حال","First, put Matrix on your Home Screen:":"أولاً، أضف Matrix إلى الشاشة الرئيسية:","In Safari, tap ≡ (or …) next to the address, then Share.":"في Safari اضغط ≡ (أو …) بجانب العنوان، ثم Share.","Choose “Add to Home Screen”, then “Add”.":"اختر “Add to Home Screen” ثم “Add”.","Open Matrix from the new icon and load your contacts there.":"افتح Matrix من الأيقونة الجديدة وحمّل جهات الاتصال هناك.","Number copied":"تم نسخ الرقم","Could not copy — select it manually":"تعذّر النسخ — حدّده يدوياً","Contacts removed from this phone":"تم حذف جهات الاتصال من هذا الجوال","Could not remove":"تعذّر الحذف","Reading…":"جارٍ القراءة…","this is not a Matrix contacts file.":"هذا ليس ملف جهات اتصال Matrix.","this file has no contacts in it.":"هذا الملف لا يحتوي على جهات اتصال.","January":"يناير","February":"فبراير","March":"مارس","April":"أبريل","May":"مايو","June":"يونيو","July":"يوليو","August":"أغسطس","September":"سبتمبر","October":"أكتوبر","November":"نوفمبر","December":"ديسمبر","Saudi Arabia":"السعودية","Jordan":"الأردن","Egypt":"مصر","USA":"أمريكا","India":"الهند","UK":"بريطانيا","Lebanon":"لبنان","Kuwait":"الكويت","Palestine (48)":"فلسطين (48)","France":"فرنسا","Palestine":"فلسطين","Georgia":"جورجيا","Australia":"أستراليا","New Zealand":"نيوزيلندا","Sudan":"السودان","Germany":"ألمانيا","Oman":"عُمان","Russia":"روسيا","China":"الصين","Iraq":"العراق","Canada":"كندا","Qatar":"قطر","Bahrain":"البحرين","Syria":"سوريا","Pakistan":"باكستان","Italy":"إيطاليا","Tunisia":"تونس","Algeria":"الجزائر","Yemen":"اليمن","Czechia":"التشيك","Sweden":"السويد","Poland":"بولندا","Colombia":"كولومبيا","Singapore":"سنغافورة"};
+let LANG = 'en'; try { if (localStorage.getItem('matrix-lang') === 'ar') LANG = 'ar'; } catch(e) {}
+function trLabel(s){ /* "🇯🇴 Jordan", "KSA Saudi Arabia", "December 2026", "Amman — Jordan" */
+  if (AR[s]) return AR[s];
+  let m = /^(.+) — (.+)$/.exec(s); if (m) return trLabel(m[1])+' — '+trLabel(m[2]);
+  m = /^(\S+) (.+)$/.exec(s); if (m && AR[m[2]]) return m[1]+' '+AR[m[2]];
+  m = /^([A-Z][a-z]+) (\d{4})$/.exec(s); if (m && AR[m[1]]) return AR[m[1]]+' '+m[2];
+  return s;
+}
+const RULES = [
+  [/^Search results: (\d+)$/, 'نتائج البحث: $1'],
+  [/^Show more \((\d+) left\)$/, 'عرض المزيد (باقي $1)'],
+  [/^(\d+) contacts$/, '$1 جهة'],
+  [/^([\d,]+) contacts saved on this phone$/, 'تم حفظ $1 جهة على هذا الجوال'],
+  [/^(\d+) ([A-Z][a-z]{2}) (\d{4})$/, (x, d, mo, y) => d+' '+(AR[MONTHS.find(n => n.startsWith(mo))] || mo)+' '+y],
+  [/^Category changed to: (.+)$/, (x, k) => 'تم تغيير التصنيف إلى: '+trLabel(k)],
+  [/^Could not load: (.+)$/, (x, e) => 'تعذّر التحميل: '+(AR[e] || e)],
+  [/^Your contacts are stored only on this phone\. Nothing is uploaded anywhere\. (Matrix [\d.]+)$/, 'جهات اتصالك محفوظة على هذا الجوال فقط، ولا يُرفع أي شيء لأي مكان. $1'],
+  [/^Load your contacts file once[\s\S]*$/, 'حمّل ملف جهات الاتصال مرة واحدة. بعدها يعمل Matrix بدون إنترنت، وتبقى جهات اتصالك على هذا الجوال فقط.'],
+  [/^Any name starting with Eng[\s\S]*$/, 'أي اسم يبدأ بكلمة Eng أو مهندس أو م. أو شركة أو مقاول يُصنَّف تحت ⭐ بزنس (مهم) ويُحسب على السعودية. الباقي يُصنَّف تلقائياً حسب طريقة حفظ الاسم (الشركة، الرتبة، المدينة، الملاحظات). تقدر تغيّر تصنيف أي شخص من بطاقته، والتغيير يُحفظ على هذا الجهاز.'],
+  [/^Country comes from the phone prefix[\s\S]*$/, 'الدولة تُحدَّد من مفتاح الرقم، والمدينة من الاسم أو الملاحظات إن ذُكرت.'],
+  [/^By the date each number was added[\s\S]*$/, 'حسب تاريخ إضافة كل رقم إلى iCloud. الأرقام التي نُقلت دفعة واحدة من جهاز سابق تظهر تحت «قبل مايو 2021».']
+];
+function trText(s){ if (AR[s]) return AR[s]; for (const [re, to] of RULES) if (re.test(s)) return s.replace(re, to); return trLabel(s); }
+/* never translated: names, numbers and whatever was typed into a contact */
+const SKIP = '.list .nm b, .list .nm span, code, .kv:not(.loc) b, #set-lang, #langbtn, script, style';
+function trNode(n){
+  if (n.nodeType === 1) { const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT), all = []; while (w.nextNode()) all.push(w.currentNode); all.forEach(trNode); return; }
+  if (n.nodeType !== 3 || !n.parentElement || n.parentElement.closest(SKIP)) return;
+  const raw = n.__en !== undefined ? n.__en : n.nodeValue, k = raw.trim(); if (!k) return;
+  if (LANG !== 'ar') { if (n.__en !== undefined) n.nodeValue = n.__en; return; }
+  const t = trText(k); if (t !== k) { n.__en = raw; n.nodeValue = raw.replace(k, () => t); }
+}
+function applyLang(){
+  const ar = LANG === 'ar';
+  document.documentElement.lang = LANG; document.documentElement.dir = ar ? 'rtl' : 'ltr';
+  $('#q').placeholder = ar ? 'ابحث بالاسم أو الرقم أو الشركة أو الملاحظة…' : 'Search by name, number, company or note…';
+  $('#langbtn').textContent = ar ? 'EN' : 'ع';
+  document.querySelectorAll('#set-lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === LANG));
+  trNode(document.body);
+}
+function setLang(l){ LANG = l; try { localStorage.setItem('matrix-lang', l); } catch(e) {} applyLang(); syncBack(); }
+new MutationObserver(ms => { if (LANG === 'ar') for (const m of ms) m.addedNodes.forEach(trNode); }).observe(document.body, {childList: true, subtree: true});
+$('#langbtn').onclick = () => setLang(LANG === 'ar' ? 'en' : 'ar');
+document.querySelectorAll('#set-lang button').forEach(b => b.onclick = () => setLang(b.dataset.lang));
+applyLang();
 })();
 </script>
 </body>

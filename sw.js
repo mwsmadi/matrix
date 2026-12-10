@@ -1,5 +1,5 @@
 /* Matrix offline cache. Bump V whenever the app's files change. */
-const V = 'matrix-v4';
+const V = 'matrix-v5';
 const ASSETS = ['./', 'index.html', 'manifest.json', 'icon-180.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(ASSETS.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting()));
