@@ -58,7 +58,7 @@ input{font-family:inherit}
     <button data-view="earth"><span>🌍</span>Places</button>
     <button data-view="time"><span>🕰️</span>Timeline</button>
   </nav>
-  <div id="backbar" class="hidden"><button id="back">‹ Back</button><b id="backtitle" class="bidi"></b></div>
+  <div id="backbar" class="hidden"><button id="back">← Back</button><b id="backtitle" class="bidi"></b></div>
 </header>
 
 <style>
@@ -187,7 +187,7 @@ nav#bar button.on{color:#fff;background:rgba(124,140,255,.28)}
 <style>
 .hr{display:flex;align-items:center;gap:10px}
 #backbar{display:flex;align-items:center;gap:12px;margin-top:10px}
-#back{flex:0 0 auto;background:var(--ac);color:#fff;border-radius:12px;padding:10px 18px;font-size:16px;font-weight:700}
+#back{flex:0 0 auto;background:#e5383b;box-shadow:0 4px 14px rgba(229,56,59,.4);color:#fff;border-radius:12px;padding:10px 18px;font-size:16px;font-weight:700}
 #back:active{transform:scale(.96)}
 #backtitle{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;font-weight:600;color:var(--tx)}
 .view .crumb{display:none}
@@ -241,7 +241,7 @@ body.nodata #welcome{display:flex}
     <label class="btn pri">Update contacts — load a newer file<input class="pick" data-st="set-st" type="file"></label>
     <div id="set-st" class="st"></div>
     <button class="btn danger" id="wipe">Remove contacts from this phone</button>
-    <p class="note">Your contacts are stored only on this phone. Nothing is uploaded anywhere. Matrix 1.1</p>
+    <p class="note">Your contacts are stored only on this phone. Nothing is uploaded anywhere. Matrix 1.2</p>
   </div>
 </div>
 <div id="toast"></div>
