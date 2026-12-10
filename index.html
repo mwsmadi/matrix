@@ -108,6 +108,8 @@ main{padding:14px}
     <div id="m-drill" class="hidden">
       <div class="crumb"><button data-back="matrix">‹ Categories</button><b id="m-title"></b></div>
       <div class="chips" id="m-subs"></div>
+      <div id="m-filters"></div>
+      <p class="note" id="m-note"></p>
       <div class="list" id="m-list"></div>
     </div>
   </section>
@@ -229,6 +231,15 @@ body.nodata #welcome{display:flex}
 [dir=rtl] .chip i,[dir=rtl] #years .mo i{margin-left:0;margin-right:4px}
 [dir=rtl] #count,[dir=rtl] .kv2 b{text-align:left}
 [dir=rtl] #welcome ol{padding:0 22px 0 0}
+.frow{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.frow>b{flex:0 0 auto;font-size:12px;color:var(--mut);font-weight:600;min-width:56px}
+.frow .strip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.frow .strip::-webkit-scrollbar{display:none}
+.frow .chip{flex:0 0 auto;white-space:nowrap}
+.tile.fav{border-color:#b98a00}.tile.fav .ic{color:var(--gold)}
+.favb{background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:6px 12px;font-size:13px;color:var(--gold)}
+#m-note:empty{display:none}
+#sheet .box{max-height:92vh;overflow-y:auto}
 </style>
 <section id="welcome">
   <img src="icon-180.png" alt="" width="96" height="96">
@@ -252,10 +263,14 @@ body.nodata #welcome{display:flex}
     <div class="kv2"><span>Loaded on this phone</span><b id="set-loaded">—</b></div>
     <div class="kv2"><span>Works without internet</span><b id="set-off">Checking…</b></div>
     <div class="kv2"><span>Language</span><b id="set-lang"><button data-lang="en">English</button><button data-lang="ar">العربية</button></b></div>
+    <div class="kv2"><span>My edits on this phone</span><b id="set-edits">0</b></div>
     <label class="btn pri">Update contacts — load a newer file<input class="pick" data-st="set-st" type="file"></label>
     <div id="set-st" class="st"></div>
+    <button class="btn" id="bk">Back up my edits</button>
+    <label class="btn">Restore my edits<input id="rs" type="file"></label>
+    <div id="bk-st" class="st"></div>
     <button class="btn danger" id="wipe">Remove contacts from this phone</button>
-    <p class="note">Your contacts are stored only on this phone. Nothing is uploaded anywhere. Matrix 1.4</p>
+    <p class="note">Your contacts are stored only on this phone. Nothing is uploaded anywhere. Matrix 1.5</p>
   </div>
 </div>
 <div id="toast"></div>
@@ -311,7 +326,7 @@ function card(c){
   const d=document.createElement('div'); d.className='c';
   const loc = cityOf(c) || (COUNTRY[c.co]||'');
   const av = CODE[c.co] ? '<div class="av '+c.co.toLowerCase()+'" title="'+esc(COUNTRY[c.co])+'">'+CODE[c.co]+'</div>' : '<div class="av" title="'+esc(COUNTRY[c.co]||'')+'">'+(FLAG[c.co]||'🌐')+'</div>';
-  d.innerHTML = '<button class="h">'+av+'<div class="nm"><b>'+(c.imp?'⭐ ':'')+esc(c.n)+'</b><span>'+esc(c.p[0]||'—')+(c.p.length>1?' +'+(c.p.length-1):'')+'</span></div><span class="tg'+tgc(c)+'">'+(c.co && TFLAG[c.co] ? TFLAG[c.co]+' ' : '')+esc(loc)+'</span></button><div class="d"></div>';
+  d.innerHTML = '<button class="h">'+av+'<div class="nm"><b>'+esc(nameOf(c))+'</b><span>'+esc(c.p[0]||'—')+(c.p.length>1?' +'+(c.p.length-1):'')+'</span></div><span class="tg'+tgc(c)+'">'+(c.co && TFLAG[c.co] ? TFLAG[c.co]+' ' : '')+esc(loc)+'</span></button><div class="d"></div>';
   d.querySelector('.h').onclick = () => { const open=d.classList.toggle('open'); if (open && !d.querySelector('.d').innerHTML) fillDetail(d, c); };
   return d;
 }
@@ -329,7 +344,8 @@ function fillDetail(d, c){
   if (c.no) h += '<div class="kv">Note: <b>'+esc(c.no)+'</b></div>';
   h += '<div class="kv loc">Location: <b>'+esc((cityOf(c)?cityOf(c)+' — ':'')+(COUNTRY[c.co]||'Unknown'))+'</b> · Added: <b>'+esc(c.d===BULK?'before May 2021':c.d)+'</b></div>';
   h += '<div class="re">Category: <select>'+CATS.map(([k,i])=>'<option value="'+esc(k)+'"'+(catOf(c)===k?' selected':'')+'>'+(k.startsWith('⭐') ? '' : i+' ')+esc(k)+'</option>').join('')+'</select></div>';
-  box.innerHTML = h;
+  h += extraDetail(c);
+  box.innerHTML = h; bindExtra(box, c, d);
   box.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { navigator.clipboard.writeText(b.dataset.copy).then(()=>{b.classList.add('ok');b.textContent='Copied ✓';toast('Number copied');}).catch(()=>toast('Could not copy — select it manually')); });
   box.querySelector('select').onchange = e => {
     const v = e.target.value;
@@ -350,10 +366,10 @@ function buildMatrixHome(){
   const ck = Object.keys(cc).sort((a,b)=>cc[b]-cc[a]);
   $('#flagrow').innerHTML = ck.map(k=>'<button data-co="'+esc(k)+'">'+badge(k)+'<b>'+esc(COUNTRY[k]||k)+'</b><i>'+cc[k]+'</i></button>').join('');
   $('#flagrow').querySelectorAll('button').forEach(b => b.onclick = () => openDrill({t:'co', k:b.dataset.co, from:lastView}, true));
-  $('#cats').innerHTML = CATS.map(([k,i]) => '<button class="tile'+(k.startsWith('⭐')?' star':'')+'" data-cat="'+esc(k)+'"><span class="ic">'+i+'</span><span class="nm">'+esc(k)+'</span><span class="ct">'+(counts[k]||0)+'</span></button>').join('');
+  $('#cats').innerHTML = favTile() + CATS.map(([k,i]) => '<button class="tile'+(k.startsWith('⭐')?' star':'')+'" data-cat="'+esc(k)+'"><span class="ic">'+i+'</span><span class="nm">'+esc(k)+'</span><span class="ct">'+(counts[k]||0)+'</span></button>').join('') + revTile();
   $('#cats').querySelectorAll('.tile').forEach(t => t.onclick = () => openDrill({t:'cat', k:t.dataset.cat, from:'matrix'}, true));
 }
-function openCat(k){
+function openCatOld(k){
   const arr = DATA.filter(c => catOf(c)===k);
   $('#m-home').classList.add('hidden'); $('#m-drill').classList.remove('hidden');
   $('#m-title').textContent = (k.startsWith('⭐')?'':(ICON[k]||'')+' ')+k+' — '+arr.length;
@@ -490,7 +506,7 @@ function parseFile(text){
   for (const c of list) { c.id = String(c.id); c.d = typeof c.d === 'string' && c.d ? c.d : BULK; c.co = c.co || ''; }
   return { contacts: list, updated: (!Array.isArray(j) && typeof j.updated === 'string') ? j.updated : '', loaded: new Date().toISOString() };
 }
-function fillSettings(){ $('#set-count').textContent = DATA.length.toLocaleString('en'); $('#set-date').textContent = fmtDate(META.updated); $('#set-loaded').textContent = fmtDate(META.loaded); }
+function fillSettings(){ $('#set-edits').textContent = editsCount(); $('#set-count').textContent = DATA.length.toLocaleString('en'); $('#set-date').textContent = fmtDate(META.updated); $('#set-loaded').textContent = fmtDate(META.loaded); }
 function closeSheet(){ $('#sheet').classList.add('hidden'); }
 function show(rec){
   DATA = rec.contacts; META = rec;
@@ -533,8 +549,116 @@ if ('serviceWorker' in navigator) {
 
 loadSaved().then(rec => { if (rec && Array.isArray(rec.contacts) && rec.contacts.length) show(rec); else empty(); })
   .catch(err => { empty(); $('#w-st').textContent = 'Storage is not available: '+((err && err.message) || err); $('#w-st').className = 'st bad'; });
+/* ---------- 1.5: favourites, needs-review, contractor type and specialty, filter rows, backup of edits ---------- */
+const FAVK = '★ Favorites', REVK = '🧹 Needs review';
+const LS = k => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch(e) { return {}; } };
+const SAVE = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} };
+let FAV = LS('matrix-fav'), SPEC = LS('matrix-spec'), TYPE = LS('matrix-type'), REV = {};
+const isFav = c => !!FAV[c.id];
+const nameOf = c => (isFav(c) ? '★ ' : '')+(c.imp ? '⭐ ' : '')+c.n;
+/* the last part of a name saved as First.Last.Tag, ignoring a trailing country or city */
+const PLACE = new Set('ksa sa jo jor jordan uae usa uk eg egypt kw qa bh om tr jeddah riyadh makkah madinah dammam khobar jubail amman irbid zarqa aqaba cairo dubai doha kuwait tabuk neom yanbu taif abha jazan qassim hail paris جدة جده الرياض مكة مكه المدينة الدمام الخبر الجبيل نيوم عمان عمّان اربد إربد الزرقاء العقبة القاهرة دبي الدوحة الكويت تبوك ينبع الطائف السعودية الاردن الأردن مصر'.split(' '));
+function tagOf(c, min){
+  const p = c.n.split('.').map(s => s.trim()).filter(Boolean);
+  while (p.length > 1 && PLACE.has(p[p.length-1].toLowerCase())) p.pop();
+  if (p.length < min) return '';
+  const t = p[p.length-1].toLowerCase().replace(/-/g, '');
+  return (t.length < 2 || t.length > 24 || /^\d+$/.test(t)) ? '' : t;
+}
+const showTag = t => /^[a-z0-9&]{2,5}$/.test(t) ? t.toUpperCase() : t.replace(/^[a-z]/, m => m.toUpperCase());
+const showName = t => t.replace(/^[a-z]/, m => m.toUpperCase());
+/* contractors: type and specialty. What the user picks wins; otherwise a guess from the words in the name, company, title and note */
+const TYPES = ['Contracting company', 'Contractor', 'Factory', 'Supplier'];
+const SPECS = ['General contracting', 'Electrical', 'Plumbing', 'HVAC', 'Steel & Metal', 'Concrete & Blocks', 'Carpentry', 'Paint & Decor', 'Tiles & Marble', 'Glass & Aluminum', 'Equipment & Transport', 'Scaffolding', 'Safety', 'Other'];
+const AUTO_T = [[/مصنع|factory/, 'Factory'], [/مورد|توريد|suppl/, 'Supplier'], [/شرك[ةه]|مؤسس[ةه]|مقاولات|company|\bco\b|\best\b|group|مجموعة/, 'Contracting company'], [/مقاول|contract/, 'Contractor']];
+const AUTO_S = [[/كهرب|electri/, 'Electrical'], [/سباك|plumb/, 'Plumbing'], [/تكييف|مكيف|hvac|تبريد/, 'HVAC'], [/حديد|steel|حداد|ستيل/, 'Steel & Metal'], [/خرسان|concrete|بلوك|block|خلاط|precast|بريكاست/, 'Concrete & Blocks'], [/نجار|خشب|wood|carp/, 'Carpentry'], [/دهان|paint|ديكور|decor|جبس|gypsum/, 'Paint & Decor'], [/بلاط|رخام|سيراميك|tile|marble|ceram/, 'Tiles & Marble'], [/زجاج|glass|ألمنيوم|المنيوم|alumin/, 'Glass & Aluminum'], [/معدات|equip|رافع|crane|شيول|بوكلين|نقل|transport|قلاب/, 'Equipment & Transport'], [/سقال|scaff|shoring|شورنغ|شدات/, 'Scaffolding'], [/سلام[ةه]|safety/, 'Safety']];
+const guess = (c, rules) => { const t = [c.n, c.o, c.no, c.t].join(' ').toLowerCase(); for (const [re, v] of rules) if (re.test(t)) return v; return ''; };
+const typeOf = c => TYPE[c.id] || guess(c, AUTO_T);
+const specOf = c => SPEC[c.id] || guess(c, AUTO_S);
+const isTrade = c => { const k = catOf(c); return k === 'Contractors & Suppliers' || (k.startsWith('⭐') && c.s !== 'Engineers'); };
+/* extra filter rows per category: [label, key of a contact, smallest group shown, label of the rest, how to show a key] */
+const FILTERS = {
+  '⭐ Business': [['Company', c => c.s === 'Engineers' ? tagOf(c, 3) : '', 2, 'Other', showTag], ['Specialty', c => c.s === 'Engineers' ? '' : specOf(c), 1, '']],
+  'Contractors & Suppliers': [['Type', typeOf, 1, 'Not set'], ['Specialty', specOf, 1, 'Not set']],
+  'Friends & Acquaintances': [['Group', c => tagOf(c, 2), 3, 'Other', showName], ['City', cityOf, 1, 'Not set']]
+};
+/* contacts worth a look: no number, no country, a number saved under several names, the same name saved twice */
+function review(){
+  const out = {}, byNum = {}, byName = {}, add = (id, w) => { (out[id] = out[id] || []).push(w); };
+  for (const c of DATA) {
+    for (const p of c.p) { const k = p.replace(/\D/g, '').slice(-9); if (k.length >= 8) (byNum[k] = byNum[k] || new Set()).add(c.id); }
+    const n = c.n.trim().toLowerCase(); if (n) (byName[n] = byName[n] || []).push(c.id);
+  }
+  const sn = new Set(), sm = new Set();
+  Object.values(byNum).forEach(s => { if (s.size > 1) s.forEach(id => sn.add(id)); });
+  Object.values(byName).forEach(a => { if (a.length > 1) a.forEach(id => sm.add(id)); });
+  for (const c of DATA) { if (sn.has(c.id)) add(c.id, 'Shared number'); if (sm.has(c.id)) add(c.id, 'Same name'); if (!c.p.length) add(c.id, 'No number'); if (!c.co) add(c.id, 'No country'); }
+  return out;
+}
+const favTile = () => '<button class="tile fav" data-cat="'+FAVK+'"><span class="ic">★</span><span class="nm">Favorites</span><span class="ct">'+DATA.filter(isFav).length+'</span></button>';
+const revTile = () => { REV = review(); const n = Object.keys(REV).length; return n ? '<button class="tile" data-cat="'+REVK+'"><span class="ic">🧹</span><span class="nm">Needs review</span><span class="ct">'+n+'</span></button>' : ''; };
+function openCat(k){
+  const rev = k === REVK, fav = k === FAVK;
+  const arr = fav ? DATA.filter(isFav) : rev ? DATA.filter(c => REV[c.id]) : DATA.filter(c => catOf(c) === k);
+  $('#m-home').classList.add('hidden'); $('#m-drill').classList.remove('hidden');
+  $('#m-title').textContent = ((fav || rev || k.startsWith('⭐')) ? '' : (ICON[k]||'')+' ')+k+' — '+arr.length;
+  $('#m-note').textContent = rev ? 'Fix these in the iPhone Contacts app. They update here with the next contacts file.' : '';
+  const first = rev ? c => REV[c.id] : fav ? c => [catOf(c)] : c => [(k === 'Companies & Partners') ? (c.cp||'Other') : (k.startsWith('⭐') || k === 'Military & Officials' || k === 'Friends & Acquaintances') ? (c.s||'Unknown') : (COUNTRY[c.co]||'Unknown')];
+  const R = [{label: '', key: first, min: 1, rest: ''}].concat((FILTERS[k] || []).map(f => ({label: f[0], key: c => [f[1](c) || ''], min: f[2], rest: f[3], show: f[4]})));
+  for (const r of R) {
+    const n = {}; arr.forEach(c => r.key(c).forEach(x => { n[x] = (n[x]||0)+1; }));
+    r.ok = new Set(Object.keys(n).filter(x => x && n[x] >= r.min));
+    r.eff = c => r.key(c).map(x => r.ok.has(x) ? x : '');
+    r.n = {}; arr.forEach(c => new Set(r.eff(c)).forEach(x => { r.n[x] = (r.n[x]||0)+1; }));
+    r.sel = null;
+  }
+  const draw = () => renderList($('#m-list'), arr.filter(c => R.every(r => r.sel === null || r.eff(c).includes(r.sel))));
+  const chips = r => '<button class="chip on" data-all>All <i>'+arr.length+'</i></button>' + [...r.ok].sort((a, b) => r.n[b]-r.n[a]).map(s => '<button class="chip" data-s="'+esc(s)+'">'+esc(r.show ? r.show(s) : s)+' <i>'+r.n[s]+'</i></button>').join('') + (r.rest && r.n[''] ? '<button class="chip" data-s="">'+r.rest+' <i>'+r.n['']+'</i></button>' : '');
+  $('#m-subs').innerHTML = chips(R[0]);
+  $('#m-filters').innerHTML = R.map((r, i) => (i && r.ok.size) ? '<div class="frow" data-r="'+i+'"><b>'+r.label+'</b><div class="strip">'+chips(r)+'</div></div>' : '').join('');
+  const bind = (root, r) => root.querySelectorAll('.chip').forEach(b => b.onclick = () => { r.sel = b.hasAttribute('data-all') ? null : b.dataset.s; root.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); draw(); });
+  bind($('#m-subs'), R[0]); $('#m-filters').querySelectorAll('.frow').forEach(el => bind(el, R[+el.dataset.r]));
+  draw(); window.scrollTo({top:0});
+}
+/* card: favourite button for everyone; type and specialty for contractors and Business companies */
+const opts = (list, cur) => '<option value="">Not set</option>'+list.map(v => '<option value="'+esc(v)+'"'+(v === cur ? ' selected' : '')+'>'+esc(v)+'</option>').join('');
+const favText = c => isFav(c) ? '★ Remove from favorites' : '☆ Add to favorites';
+function extraDetail(c){
+  let h = '<div class="re"><button class="favb">'+favText(c)+'</button></div>';
+  if (isTrade(c)) h += '<div class="re">Type: <select data-x="type">'+opts(TYPES, typeOf(c))+'</select></div><div class="re">Specialty: <select data-x="spec">'+opts(SPECS, specOf(c))+'</select></div>';
+  return h;
+}
+function bindExtra(box, c, d){
+  const fb = box.querySelector('.favb');
+  fb.onclick = () => { if (FAV[c.id]) delete FAV[c.id]; else FAV[c.id] = 1; SAVE('matrix-fav', FAV); fb.textContent = favText(c); d.querySelector('.nm b').textContent = nameOf(c); buildMatrixHome(); toast(isFav(c) ? 'Added to favorites' : 'Removed from favorites'); };
+  box.querySelectorAll('select[data-x]').forEach(s => s.onchange = () => { const t = s.dataset.x === 'type', M = t ? TYPE : SPEC; if (s.value) M[c.id] = s.value; else delete M[c.id]; SAVE(t ? 'matrix-type' : 'matrix-spec', M); toast('Saved'); });
+}
+/* the user's own edits (categories, favourites, types, specialties) live apart from the contacts file: back them up, bring them back */
+const editsCount = () => Object.keys(overrides).length + Object.keys(FAV).length + Object.keys(SPEC).length + Object.keys(TYPE).length;
+$('#bk').onclick = async () => {
+  const st = $('#bk-st'); st.className = 'st';
+  const text = JSON.stringify({matrixEdits: 1, saved: new Date().toISOString(), categories: overrides, favorites: FAV, specialties: SPEC, types: TYPE});
+  const name = 'Matrix Edits '+new Date().toISOString().slice(0, 10);
+  for (const [ext, type] of [['.json', 'application/json'], ['.txt', 'text/plain']]) {
+    try { const f = new File([text], name+ext, {type}); if (navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f]}); st.textContent = 'Backup ready'; return; } }
+    catch(e) { if (e && e.name === 'AbortError') return; }
+  }
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type: 'application/json'})); a.download = name+'.json'; document.body.appendChild(a); a.click(); a.remove(); st.textContent = 'Backup file created'; }
+  catch(e) { st.textContent = 'Could not create the backup'; st.className = 'st bad'; }
+};
+$('#rs').addEventListener('change', e => {
+  const f = e.target.files[0], st = $('#bk-st'); e.target.value = ''; if (!f) return;
+  f.text().then(t => {
+    const j = JSON.parse(t); if (!j || j.matrixEdits !== 1) throw 0;
+    Object.assign(overrides, j.categories || {}); Object.assign(FAV, j.favorites || {}); Object.assign(SPEC, j.specialties || {}); Object.assign(TYPE, j.types || {});
+    SAVE('matrix-cat-overrides', overrides); SAVE('matrix-fav', FAV); SAVE('matrix-spec', SPEC); SAVE('matrix-type', TYPE);
+    if (DATA.length) { buildMatrixHome(); buildEarthHome(); buildTimeHome(); }
+    fillSettings(); st.textContent = 'Edits restored'; st.className = 'st';
+  }).catch(() => { st.textContent = 'This is not a Matrix edits file.'; st.className = 'st bad'; });
+});
 /* ---------- Language: English / Arabic, switchable any time ---------- */
 const AR = {"Darco":"داركو","eXtra":"اكسترا","Madar":"مدار","Abdul Latif Jameel":"عبداللطيف جميل","Bawani":"بواني","German Organization":"المنظمة الألمانية","Al Tamimi":"التميمي","Daman":"ضمان","Al Rai Newspaper":"جريدة الرأي","Al Ghosab":"الغصاب","Taqat":"طاقات","Al Hokair":"الحكير","Shoring":"شورنغ","Corp":"كورب","Zimam Al-Quwwa":"زمام القوة","Al Sharaa Project":"مشروع الشراع","Sahab":"سحاب","Contractors Platform":"منصة مقاولين","Al Jawan":"الجوان","Media":"إعلام","Nesma":"نسما","Nova":"نوفا","Let's Speak":"لتس سبيك","Imtiaz":"امتياز","Multaqa Al-Nashama":"ملتقى النشاما","Al Rashid":"الراشد","University":"الجامعة","MOBCO":"موبكو","Ozood":"اوزود","Precast":"بريكاست","Jordan Ambulance Society":"الجمعية الأردنية للإسعاف","Jeddah":"جدة","Amman":"عمّان","Riyadh":"الرياض","Eastern Province":"الشرقية","Cairo / Egypt":"القاهرة/مصر","Makkah":"مكة","Madinah":"المدينة المنورة","Morocco":"المغرب","Al-Jouf & Qurayyat":"الجوف والقريات","Tabuk & NEOM":"تبوك ونيوم","UAE":"الإمارات","Other Jordanian cities":"مدن أردنية أخرى","Irbid":"إربد","Qassim & Hail":"القصيم وحائل","Paris":"باريس","Southern region":"الجنوب","Karak":"الكرك","Doha":"الدوحة","Taif":"الطائف","Turkey":"تركيا","Petra":"البتراء","Yanbu":"ينبع","Aqaba":"العقبة","Zarqa":"الزرقاء","Engineers":"مهندسون","Companies":"شركات","Contractors":"مقاولون","Formal relations":"علاقات رسمية","Royal Court & Princes":"الديوان والأمراء","MPs":"نواب","Other":"أخرى","Unknown":"غير معروف","Family & Close":"العائلة والمقربون","Companies & Partners":"شركات وجهات عمل","Engineers & Professionals":"مهندسون ومهنيو المشاريع","Contractors & Suppliers":"مقاولون وموردون ومصانع","Military & Officials":"عسكريون وشخصيات رسمية","Government":"جهات حكومية","Banks & Finance":"بنوك وتمويل وتداول","Doctors & Health":"أطباء وصحة","Lawyers & Consultants":"محامون واستشارات","Housing & Real Estate":"سكن وعقار","Services, Shops & Cars":"خدمات ومحلات وسيارات","Matchmaking & Events":"خطابة ومناسبات","Service Numbers & Codes":"أرقام خدمات وأكواد","Friends & Acquaintances":"أصدقاء ومعارف","⭐ Business":"⭐ بزنس","By category, place and time":"حسب التصنيف والمكان والزمن","contacts":"جهة اتصال","categories":"تصنيف","countries":"دولة","cities":"مدينة","companies":"شركة","data date":"تاريخ البيانات","Categories":"التصنيفات","Places":"الأماكن","Timeline":"الزمن","By country":"حسب الدولة","By category":"حسب التصنيف","← Back":"→ رجوع","All":"الكل","No results":"لا توجد نتائج","City not specified":"المدينة غير محددة","📞 Call":"📞 اتصال","WhatsApp":"واتساب","Copy":"نسخ","Copied ✓":"تم النسخ ✓","Company:":"الشركة:","Organization:":"الجهة:","Title:":"المسمى:","Email:":"البريد:","Note:":"ملاحظة:","Location:":"المكان:","· Added:":"· أُضيف:","Category:":"التصنيف:","before May 2021":"قبل مايو 2021","Before May 2021":"قبل مايو 2021","Before May 2021 (migrated from a previous device)":"قبل مايو 2021 (منقولة من جهاز سابق)","Settings":"الإعدادات","Contacts on this phone":"جهات الاتصال على هذا الجوال","Data date":"تاريخ البيانات","Loaded on this phone":"تاريخ التحميل على الجوال","Works without internet":"يعمل بدون إنترنت","Language":"اللغة","Ready ✓":"جاهز ✓","Checking…":"جارٍ الفحص…","Update contacts — load a newer file":"تحديث جهات الاتصال — تحميل ملف أحدث","Remove contacts from this phone":"حذف جهات الاتصال من هذا الجوال","Tap again to remove":"اضغط مرة ثانية للحذف","Load contacts file":"تحميل ملف جهات الاتصال","Load in this browser anyway":"التحميل في هذا المتصفح على أي حال","First, put Matrix on your Home Screen:":"أولاً، أضف Matrix إلى الشاشة الرئيسية:","In Safari, tap ≡ (or …) next to the address, then Share.":"في Safari اضغط ≡ (أو …) بجانب العنوان، ثم Share.","Choose “Add to Home Screen”, then “Add”.":"اختر “Add to Home Screen” ثم “Add”.","Open Matrix from the new icon and load your contacts there.":"افتح Matrix من الأيقونة الجديدة وحمّل جهات الاتصال هناك.","Number copied":"تم نسخ الرقم","Could not copy — select it manually":"تعذّر النسخ — حدّده يدوياً","Contacts removed from this phone":"تم حذف جهات الاتصال من هذا الجوال","Could not remove":"تعذّر الحذف","Reading…":"جارٍ القراءة…","this is not a Matrix contacts file.":"هذا ليس ملف جهات اتصال Matrix.","this file has no contacts in it.":"هذا الملف لا يحتوي على جهات اتصال.","January":"يناير","February":"فبراير","March":"مارس","April":"أبريل","May":"مايو","June":"يونيو","July":"يوليو","August":"أغسطس","September":"سبتمبر","October":"أكتوبر","November":"نوفمبر","December":"ديسمبر","Saudi Arabia":"السعودية","Jordan":"الأردن","Egypt":"مصر","USA":"أمريكا","India":"الهند","UK":"بريطانيا","Lebanon":"لبنان","Kuwait":"الكويت","Palestine (48)":"فلسطين (48)","France":"فرنسا","Palestine":"فلسطين","Georgia":"جورجيا","Australia":"أستراليا","New Zealand":"نيوزيلندا","Sudan":"السودان","Germany":"ألمانيا","Oman":"عُمان","Russia":"روسيا","China":"الصين","Iraq":"العراق","Canada":"كندا","Qatar":"قطر","Bahrain":"البحرين","Syria":"سوريا","Pakistan":"باكستان","Italy":"إيطاليا","Tunisia":"تونس","Algeria":"الجزائر","Yemen":"اليمن","Czechia":"التشيك","Sweden":"السويد","Poland":"بولندا","Colombia":"كولومبيا","Singapore":"سنغافورة"};
+Object.assign(AR, {"Favorites":"المفضلة","★ Favorites":"★ المفضلة","Needs review":"تحتاج مراجعة","🧹 Needs review":"🧹 تحتاج مراجعة","No number":"بدون رقم","No country":"بدون دولة","Shared number":"رقم مكرر","Same name":"اسم مكرر","Fix these in the iPhone Contacts app. They update here with the next contacts file.":"صحّحها من تطبيق جهات الاتصال في iPhone، وتتحدّث هنا مع ملف جهات الاتصال القادم.","Company":"الشركة","Group":"المجموعة","City":"المدينة","Type":"النوع","Specialty":"التخصص","Not set":"غير محدد","Type:":"النوع:","Specialty:":"التخصص:","☆ Add to favorites":"☆ إضافة للمفضلة","★ Remove from favorites":"★ إزالة من المفضلة","Added to favorites":"تمت الإضافة للمفضلة","Removed from favorites":"تمت الإزالة من المفضلة","Saved":"تم الحفظ","Contracting company":"شركة مقاولات","Contractor":"مقاول","Factory":"مصنع","Supplier":"مورد","General contracting":"مقاولات عامة","Electrical":"كهرباء","Plumbing":"سباكة","HVAC":"تكييف","Steel & Metal":"حديد ومعادن","Concrete & Blocks":"خرسانة وبلوك","Carpentry":"نجارة","Paint & Decor":"دهانات وديكور","Tiles & Marble":"بلاط ورخام","Glass & Aluminum":"زجاج وألمنيوم","Equipment & Transport":"معدات ونقل","Scaffolding":"سقالات","Safety":"سلامة","My edits on this phone":"تعديلاتي على هذا الجوال","Back up my edits":"نسخة احتياطية من تعديلاتي","Restore my edits":"استرجاع تعديلاتي","Backup ready":"النسخة الاحتياطية جاهزة","Backup file created":"تم إنشاء ملف النسخة الاحتياطية","Could not create the backup":"تعذّر إنشاء النسخة الاحتياطية","Edits restored":"تم استرجاع التعديلات","This is not a Matrix edits file.":"هذا ليس ملف تعديلات Matrix."});
 let LANG = 'en'; try { if (localStorage.getItem('matrix-lang') === 'ar') LANG = 'ar'; } catch(e) {}
 function trLabel(s){ /* "🇯🇴 Jordan", "KSA Saudi Arabia", "December 2026", "Amman — Jordan" */
   if (AR[s]) return AR[s];
